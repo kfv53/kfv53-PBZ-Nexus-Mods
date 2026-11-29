@@ -31,6 +31,7 @@ Unlike mods that force-unlock all 6 base slots, [b]Extra Accessory Slots[/b] pre
 [list]
 [*][b]Progression-Friendly Additive Slots (0–12):[/b] Appends extra unlocked slots after Slot 6 without modifying vanilla slot unlock tags.
 [*][b]100% Native UI Integration:[/b] Extends the Character Equipment screen's 3-column UniformGridPanel with matching slot size, spacing, selection visuals, and full mouse + keyboard/gamepad 2D navigation.
+[*][b]Automatic Vertical Scrollbar (> 9 Total Slots):[/b] When total accessory slots exceed 9 (more than 3 rows), automatically wraps the grid in a clean vertical ScrollBox with a slim scrollbar — keeping all icon sizes and row spacing intact without squishing the UI, with full support for mouse wheel, scrollbar dragging, and smooth keyboard/gamepad auto-scrolling. When total slots are 9 or fewer, the scrollbar hides automatically.
 [*][b]Full Gameplay Effect Support:[/b] Applies real accessory GameplayEffects (including refinement levels and NG+/high-cycle bonuses) directly to your character, and automatically restores them across save reloads, map transitions, and respawns.
 [*][b]Safe Auto-Unequip:[/b] Lowering the extra slot count or turning the mod OFF automatically unequips overflow accessories back into your inventory and cleanly removes their active effects.
 [*][b]Save-Safe Loadout Persistence:[/b] Extra-slot equipment is stored in an independent JSON file in your Saved folder so vanilla save files are never corrupted.
@@ -92,6 +93,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [list]
 [*][b]保留原版进度的追加式栏位（0–12 格）：[/b]从第 7 格起自由追加已解锁栏位，不修改原版槽位解锁标签。
 [*][b]原生 3 列网格无缝融合：[/b]直接挂载到装备界面的原生 3 列 UniformGridPanel，图标尺寸、横纵间距、悬停选中效果与键鼠/手柄上下左右方向键导航均与原版一致。
+[*][b]超过 9 格自动启用纵向滚动条：[/b]当总饰品栏位超过 9 个（超过 3 行）时，自动启用固定 3 行视口的精致细滚动条，保持图标尺寸与行间距不变、绝不挤压变形；支持鼠标滚轮、拖拽滚动条及键鼠/手柄切换焦点时自动平滑滚动。总栏位 ≤ 9 格时自动隐藏滚动条、保持原版布局。
 [*][b]战斗与属性效果完整生效：[/b]自动应用饰品的真实 GameplayEffect（含精炼等级与高周目额外加成），并支持读档、切图、重生后自动恢复与重新挂载。
 [*][b]调小栏位自动安全卸下：[/b]在菜单里调小额外栏位数量或关闭模组开关时，自动将超出范围的饰品安全卸下回背包并清除对应效果，不卡属性、不丢物品。
 [*][b]存档安全独立持久化：[/b]额外栏位装备记录保存在 Saved 目录下的独立 JSON 中，不破坏原版存档结构。

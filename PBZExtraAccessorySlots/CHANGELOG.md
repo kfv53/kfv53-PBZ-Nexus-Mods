@@ -2,7 +2,7 @@
 
 - **模组名称**：Extra Accessory Slots（额外饰品栏位）
 - **Mod ID**：`PBZExtraAccessorySlots`
-- **当前正式版本**：`v1.3.1`
+- **当前正式版本**：`v1.4.0`
 - **适用游戏**：《影之刃零》（Phantom Blade Zero）
 - **前置依赖**：`PBZ Mods Menu`（原生 JS 模组加载器与游戏内配置菜单）
 - **工作区源码路径**：`E:\PBZ Mod WorkSpace\PBZExtraAccessorySlots\ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZExtraAccessorySlots\main.js`
@@ -33,7 +33,11 @@
 
 ## 二、版本更新记录（Changelog）
 
-### `v1.3.1`（当前发布版 — 2026-11-22）
+### `v1.4.0`（当前发布版 — 2026-11-29）
+- **[优化]** 解决总饰品栏超过 9 个（> 3 行）时原版网格被纵向挤压变形的问题：当总栏位 `> 9` 时，自动将饰品 3 列 `UniformGridPanel` 包装进固定 3 行视口高度的 `SizeBox + ScrollBox`，保持 `95×95` 原版图标尺寸和 `24px` 行间距不变，右侧提供精致细滚动条（支持鼠标滚轮、拖拽滚动条，以及键盘/手柄焦点自动平滑滚动 `ScrollWidgetIntoView`）。
+- **[优化]** 当总栏位 `≤ 9` 时自动隐藏滚动条并完整还原原版间距与布局，零视觉侵入。
+
+### `v1.3.1`（2026-11-22）
 - **[修复]** 修正 `GetAccessoryEffectiveGEData` 返回结构体的字段读取：由 `GESoftClass` 更正为游戏真实字段 **`SoftClassPtr`** 与 **`GELevel`**，解决额外栏位装备饰品（如杀气 +25%、概率不耗暗源等）属性与被动未挂上角色 `ASC` 的问题。
 - **[优化]** 增强软类加载失败时的诊断日志输出，记录原型键名以便快速定位特殊饰品。
 

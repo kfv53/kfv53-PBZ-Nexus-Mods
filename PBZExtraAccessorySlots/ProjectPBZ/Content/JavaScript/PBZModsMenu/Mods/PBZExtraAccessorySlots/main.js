@@ -13,10 +13,13 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZExtraAccessorySlots";
-const VERSION = "1.3.1";
+const VERSION = "1.4.0";
 const VANILLA_SLOTS = 6;
 const MAX_EXTRA_SLOTS = 12;
 const SLOTS_PER_ROW = 3;
+const SCROLL_THRESHOLD_TOTAL_SLOTS = 9; // Enable vertical ScrollBox when total slots > 9 (>3 rows)
+const VISIBLE_SCROLL_ROWS = 3;          // Keep 3 full rows visible without squishing icons
+const DEFAULT_SCROLL_ROW_GAP = 24;      // Vertical gap between rows when ScrollBox is active
 const SETTINGS_FILE = "PBZExtraAccessorySlots.txt";
 const LOG_FILE = "PBZExtraAccessorySlots.log";
 const LOADOUT_FILE = "PBZExtraAccessorySlots_loadout.json";
@@ -893,6 +896,210 @@ function wireGridNavigation(v4) {
     }
 }
 
+function ensureAccessoryScrollWrapper(v4, host) {
+    if (!isAlive(v4) || !host || !host.isUniformGrid || !isAlive(host.row0Panel)) return null;
+    const grid = host.row0Panel;
+
+    if (isAlive(v4.__pbzScrollBox) && isAlive(v4.__pbzScrollSizeBox)) {
+        return { scrollBox: v4.__pbzScrollBox, sizeBox: v4.__pbzScrollSizeBox, grid };
+    }
+
+    const parent = grid.GetParent();
+    if (!isAlive(parent)) return null;
+
+    // Cache original UniformGridPanel padding & min slot height so <= 9 slots stay 100% vanilla
+    try {
+        v4.__pbzOrigGridSlotPadding = grid.SlotPadding ? cloneMargin(grid.SlotPadding) : cloneMargin(null);
+        v4.__pbzOrigGridMinSlotH = typeof grid.MinDesiredSlotHeight === "number" ? grid.MinDesiredSlotHeight : 0;
+        v4.__pbzOrigGridMinSlotW = typeof grid.MinDesiredSlotWidth === "number" ? grid.MinDesiredSlotWidth : 0;
+    } catch (_) {
+        v4.__pbzOrigGridSlotPadding = cloneMargin(null);
+        v4.__pbzOrigGridMinSlotH = 0;
+        v4.__pbzOrigGridMinSlotW = 0;
+    }
+
+    const sizeBox = UE.NewObject(UE.SizeBox.StaticClass(), v4);
+    const scrollBox = UE.NewObject(UE.ScrollBox.StaticClass(), v4);
+    if (!isAlive(sizeBox) || !isAlive(scrollBox)) return null;
+
+    try {
+        if (typeof scrollBox.SetOrientation === "function") {
+            scrollBox.SetOrientation(UE.EOrientation.Orient_Vertical);
+        } else {
+            scrollBox.Orientation = UE.EOrientation.Orient_Vertical;
+        }
+        if (typeof scrollBox.SetScrollbarThickness === "function") {
+            scrollBox.SetScrollbarThickness(new UE.Vector2D(6, 6));
+        }
+        if (typeof scrollBox.SetScrollbarPadding === "function") {
+            const sbPad = new UE.Margin();
+            sbPad.Left = 8;
+            sbPad.Top = 0;
+            sbPad.Right = 0;
+            sbPad.Bottom = 0;
+            scrollBox.SetScrollbarPadding(sbPad);
+        }
+        if (typeof scrollBox.SetIsFocusable === "function") {
+            scrollBox.SetIsFocusable(false);
+        }
+        if (UE.EScrollWhenFocusChanges) {
+            if (typeof scrollBox.SetScrollWhenFocusChanges === "function") {
+                scrollBox.SetScrollWhenFocusChanges(UE.EScrollWhenFocusChanges.AnimatedScroll);
+            } else {
+                scrollBox.ScrollWhenFocusChanges = UE.EScrollWhenFocusChanges.AnimatedScroll;
+            }
+        }
+        if (typeof scrollBox.SetConsumeMouseWheel === "function" && UE.EConsumeMouseWheel) {
+            scrollBox.SetConsumeMouseWheel(UE.EConsumeMouseWheel.WhenScrollingPossible);
+        }
+    } catch (e) {
+        log("ScrollBox config note: " + String(e));
+    }
+
+    // Reparent grid into parent -> sizeBox -> scrollBox -> grid, preserving exact sibling order & slot properties
+    let reparented = false;
+    try {
+        if (parent instanceof UE.VerticalBox) {
+            const origIdx = parent.GetChildIndex(grid);
+            const totalChildren = parent.GetChildrenCount();
+            const saved = [];
+            for (let i = origIdx; i < totalChildren; i++) {
+                const ch = parent.GetChildAt(i);
+                const sl = ch ? ch.Slot : null;
+                saved.push({
+                    widget: ch,
+                    padding: sl && sl.Padding ? cloneMargin(sl.Padding) : null,
+                    hAlign: sl && sl.HorizontalAlignment !== undefined ? sl.HorizontalAlignment : null,
+                    vAlign: sl && sl.VerticalAlignment !== undefined ? sl.VerticalAlignment : null,
+                    sizeRule: sl && sl.Size ? sl.Size.SizeRule : null,
+                    sizeValue: sl && sl.Size ? sl.Size.Value : null,
+                });
+            }
+            for (let i = totalChildren - 1; i >= origIdx; i--) {
+                parent.RemoveChildAt(i);
+            }
+            scrollBox.AddChild(grid);
+            sizeBox.AddChild(scrollBox);
+            for (let k = 0; k < saved.length; k++) {
+                const item = saved[k];
+                const toAdd = k === 0 ? sizeBox : item.widget;
+                const newSlot = parent.AddChildToVerticalBox(toAdd);
+                if (newSlot) {
+                    if (item.padding && typeof newSlot.SetPadding === "function") newSlot.SetPadding(item.padding);
+                    if (item.hAlign !== null && typeof newSlot.SetHorizontalAlignment === "function") newSlot.SetHorizontalAlignment(item.hAlign);
+                    if (item.vAlign !== null && typeof newSlot.SetVerticalAlignment === "function") newSlot.SetVerticalAlignment(item.vAlign);
+                    if (item.sizeRule !== null && typeof newSlot.SetSize === "function") {
+                        const sz = new UE.SlateChildSize();
+                        sz.SizeRule = item.sizeRule;
+                        sz.Value = item.sizeValue !== null ? item.sizeValue : 1;
+                        newSlot.SetSize(sz);
+                    }
+                }
+            }
+            reparented = true;
+        } else if (parent instanceof UE.Overlay) {
+            const sl = grid.Slot;
+            const pad = sl && sl.Padding ? cloneMargin(sl.Padding) : null;
+            const hAlign = sl && sl.HorizontalAlignment !== undefined ? sl.HorizontalAlignment : null;
+            const vAlign = sl && sl.VerticalAlignment !== undefined ? sl.VerticalAlignment : null;
+            grid.RemoveFromParent();
+            scrollBox.AddChild(grid);
+            sizeBox.AddChild(scrollBox);
+            const newSlot = parent.AddChildToOverlay(sizeBox);
+            if (newSlot) {
+                if (pad && typeof newSlot.SetPadding === "function") newSlot.SetPadding(pad);
+                if (hAlign !== null && typeof newSlot.SetHorizontalAlignment === "function") newSlot.SetHorizontalAlignment(hAlign);
+                if (vAlign !== null && typeof newSlot.SetVerticalAlignment === "function") newSlot.SetVerticalAlignment(vAlign);
+            }
+            reparented = true;
+        } else if (typeof parent.SetContent === "function") {
+            grid.RemoveFromParent();
+            scrollBox.AddChild(grid);
+            sizeBox.AddChild(scrollBox);
+            parent.SetContent(sizeBox);
+            reparented = true;
+        }
+    } catch (e) {
+        log("ensureAccessoryScrollWrapper reparent error: " + String(e));
+        reparented = false;
+    }
+
+    if (!reparented) return null;
+
+    v4.__pbzScrollBox = scrollBox;
+    v4.__pbzScrollSizeBox = sizeBox;
+    const pCls = UE.KismetSystemLibrary.GetPathName(parent.GetClass());
+    log("Wrapped accessory UniformGridPanel in ScrollBox (parent=" + pCls + ", origPadB=" + v4.__pbzOrigGridSlotPadding.Bottom + ", origMinH=" + v4.__pbzOrigGridMinSlotH + ")");
+    return { scrollBox, sizeBox, grid };
+}
+
+function syncAccessoryScrollState(v4, host, desiredExtra) {
+    if (!isAlive(v4) || !host || !host.isUniformGrid || !isAlive(host.row0Panel)) return;
+    const totalSlots = VANILLA_SLOTS + desiredExtra;
+    const needScroll = totalSlots > SCROLL_THRESHOLD_TOTAL_SLOTS;
+
+    // Only reparent once scroll is actually needed (or if already wrapped, toggle state cleanly)
+    if (!needScroll && !isAlive(v4.__pbzScrollBox)) return;
+
+    const wrapped = ensureAccessoryScrollWrapper(v4, host);
+    if (!wrapped) return;
+    const { scrollBox, sizeBox, grid } = wrapped;
+
+    const slotH = host.slotHeight > 0 ? host.slotHeight : 95;
+    const origPad = v4.__pbzOrigGridSlotPadding || cloneMargin(null);
+    const origMinH = v4.__pbzOrigGridMinSlotH || 0;
+
+    if (needScroll) {
+        // Preserve icon size & crisp vertical spacing so rows never squish together
+        const existingVertPad = (origPad.Top || 0) + (origPad.Bottom || 0);
+        const pad = cloneMargin(origPad);
+        if (existingVertPad < 12) {
+            pad.Bottom = DEFAULT_SCROLL_ROW_GAP;
+        }
+        try {
+            if (typeof grid.SetSlotPadding === "function") grid.SetSlotPadding(pad);
+            else grid.SlotPadding = pad;
+        } catch (_) {}
+
+        const rowGap = (pad.Top || 0) + (pad.Bottom || 0);
+        const rowPitch = Math.max(slotH, origMinH) + rowGap;
+        // Show 3 full rows + slight peek of bottom padding without overflowing panel
+        const viewportH = Math.round(rowPitch * VISIBLE_SCROLL_ROWS);
+
+        try {
+            sizeBox.SetHeightOverride(viewportH);
+            if (typeof sizeBox.SetMaxDesiredHeight === "function") sizeBox.SetMaxDesiredHeight(viewportH);
+            if (typeof scrollBox.SetScrollBarVisibility === "function") {
+                scrollBox.SetScrollBarVisibility(UE.ESlateVisibility.Visible);
+            }
+            if (typeof scrollBox.SetAlwaysShowScrollbar === "function") {
+                scrollBox.SetAlwaysShowScrollbar(true);
+            }
+        } catch (e) {
+            log("syncAccessoryScrollState enable error: " + String(e));
+        }
+    } else {
+        // <= 9 total slots: restore exact vanilla spacing & hide scrollbar
+        try {
+            if (typeof grid.SetSlotPadding === "function") grid.SetSlotPadding(cloneMargin(origPad));
+            else grid.SlotPadding = cloneMargin(origPad);
+            if (typeof sizeBox.ClearHeightOverride === "function") sizeBox.ClearHeightOverride();
+            if (typeof sizeBox.ClearMaxDesiredHeight === "function") sizeBox.ClearMaxDesiredHeight();
+            if (typeof scrollBox.SetScrollBarVisibility === "function") {
+                scrollBox.SetScrollBarVisibility(UE.ESlateVisibility.Collapsed);
+            }
+            if (typeof scrollBox.SetAlwaysShowScrollbar === "function") {
+                scrollBox.SetAlwaysShowScrollbar(false);
+            }
+            if (typeof scrollBox.ScrollToStart === "function") {
+                scrollBox.ScrollToStart();
+            }
+        } catch (e) {
+            log("syncAccessoryScrollState disable error: " + String(e));
+        }
+    }
+}
+
 function ensureExtraSlotWidgets(v4) {
     if (!isAlive(v4)) return;
     const desiredExtra = effectiveExtraSlots();
@@ -1028,6 +1235,7 @@ function ensureExtraSlotWidgets(v4) {
         } catch (_) {}
     }
 
+    syncAccessoryScrollState(v4, host, desiredExtra);
     wireGridNavigation(v4);
 }
 
@@ -1080,6 +1288,7 @@ function patchCharacterV4Prototype(v4Instance) {
     origMethods = {
         getAccessoryIndexFromButton: proto.getAccessoryIndexFromButton,
         InitAccessory: proto.InitAccessory,
+        OnSelectedAccessory: proto.OnSelectedAccessory,
         ReplaceAccessory: proto.ReplaceAccessory,
         RemoveItem: proto.RemoveItem,
         initButtonDelegate: proto.initButtonDelegate,
@@ -1107,6 +1316,18 @@ function patchCharacterV4Prototype(v4Instance) {
         }
         flushLog();
         return ret;
+    };
+
+    proto.OnSelectedAccessory = function (Button, bIsSelected) {
+        if (bIsSelected && isAlive(Button) && isAlive(this.__pbzScrollBox) && effectiveTotalSlots() > SCROLL_THRESHOLD_TOTAL_SLOTS) {
+            try {
+                if (typeof this.__pbzScrollBox.ScrollWidgetIntoView === "function") {
+                    const dest = UE.EDescendantScrollDestination ? UE.EDescendantScrollDestination.IntoView : 0;
+                    this.__pbzScrollBox.ScrollWidgetIntoView(Button, true, dest, 12);
+                }
+            } catch (_) {}
+        }
+        return origMethods.OnSelectedAccessory.call(this, Button, bIsSelected);
     };
 
     proto.ReplaceAccessory = function () {
@@ -1223,6 +1444,7 @@ function unpatchCharacterV4Prototype() {
         if (proto) {
             proto.getAccessoryIndexFromButton = origMethods.getAccessoryIndexFromButton;
             proto.InitAccessory = origMethods.InitAccessory;
+            proto.OnSelectedAccessory = origMethods.OnSelectedAccessory;
             proto.ReplaceAccessory = origMethods.ReplaceAccessory;
             proto.RemoveItem = origMethods.RemoveItem;
             proto.initButtonDelegate = origMethods.initButtonDelegate;
