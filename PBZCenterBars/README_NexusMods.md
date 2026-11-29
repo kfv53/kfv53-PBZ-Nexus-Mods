@@ -1,9 +1,9 @@
-# Nexus Mods Publishing Copy — PBZCenterBars v1.0.0
+# Nexus Mods Publishing Copy — PBZCenterBars v1.0.2
 
 ## Metadata
 - **Mod Name**: `PBZCenterBars - Centered Native Sha-Qi and HP Bars`
 - **Category**: `User Interface`
-- **Version**: `1.0.0`
+- **Version**: `1.0.2`
 - **Requirements**: `PBZ Mods Menu` (Zero UE4SS required)
 
 ## Short Description (≤ 240 UTF-8 bytes)
@@ -13,12 +13,12 @@ Pure PBZModsMenu JS mod: relocates PBZ's actual native Sha-Qi bar (and optionall
 
 ## File Upload Description (≤ 220 UTF-8 bytes)
 ```
-v1.0.0 Pure PBZModsMenu JS release (Zero UE4SS). Relocates native Sha-Qi and optional HP bars to bottom-center with zero FPS impact.
+v1.0.2 Pure PBZModsMenu JS release (Zero UE4SS). Relocates native Sha-Qi and optional HP bars to bottom-center with optional numbers and zero FPS impact.
 ```
 
 ## File Upload Changelog (≤ 220 UTF-8 bytes)
 ```
-v1.0.0 Initial release: 100% native Sha-Qi and optional HP bar centering, clean bottom-left shadow removal, optional value/percentage text, zero per-frame loops.
+v1.0.2 Fix optional value/percentage text overlay not appearing in-game; keep native Sha-Qi and optional HP bar centering with zero per-frame loops.
 ```
 
 ## Generative AI Disclosure
@@ -72,7 +72,7 @@ Open [b]Settings -> Mods Menu -> Centered Native Sha-Qi & HP Bars[/b] in-game:
 
 [size=4][b]Installation & Safe Uninstallation[/b][/size]
 [list]
-[*][b]Install[/b]: Extract [b]PBZCenterBars_v1.0.0.zip[/b] directly into your Phantom Blade Zero game root directory (so [b]ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZCenterBars\main.js[/b] is in place), or install with Vortex.
+[*][b]Install[/b]: Extract [b]PBZCenterBars_v1.0.2.zip[/b] directly into your Phantom Blade Zero game root directory (so [b]ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZCenterBars\main.js[/b] is in place), or install with Vortex.
 [*][b]Uninstall[/b]: Delete the [b]PBZCenterBars[/b] folder from [b]ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\[/b] (and optionally [b]ProjectPBZ\Content\Paks\~mods\PBZCenterBars.txt[/b]).
 [*][b]Save Safety[/b]: 100% HUD-only mod — never touches save files, inventory, or gameplay balance.
 [/list]
@@ -95,7 +95,7 @@ Open [b]Settings -> Mods Menu -> Centered Native Sha-Qi & HP Bars[/b] in-game:
 [size=3][b]安装与卸载[/b][/size]
 [list]
 [*][b]前置需求[/b]：仅需安装 [b]PBZ Mods Menu[/b]（无需 UE4SS）。
-[*][b]安装[/b]：将 [b]PBZCenterBars_v1.0.0.zip[/b] 解压至游戏根目录合并 [b]ProjectPBZ[/b] 文件夹即可，进游戏在 [b]设置 -> 模组菜单 -> 原版杀气条与血条居中[/b] 中实时微调缩放、位置与数值开关。
+[*][b]安装[/b]：将 [b]PBZCenterBars_v1.0.2.zip[/b] 解压至游戏根目录合并 [b]ProjectPBZ[/b] 文件夹即可，进游戏在 [b]设置 -> 模组菜单 -> 原版杀气条与血条居中[/b] 中实时微调缩放、位置与数值开关。
 [*][b]存档安全[/b]：纯 HUD 显示模组，不触碰任何存档与游戏数值，随时删除模组文件夹即可无损卸载。
 [/list]
 
@@ -103,6 +103,7 @@ Open [b]Settings -> Mods Menu -> Centered Native Sha-Qi & HP Bars[/b] in-game:
 
 [size=4][b]Changelog[/b][/size]
 [list]
+[*][b]v1.0.2[/b] — Fixed optional centered value/percentage text overlay visibility in-game (wrapped in SizeBox + Overlay and removed false HUD suppression check).
 [*][b]v1.0.0[/b] — Initial release: 100% native Sha-Qi & optional HP bar centering with original frames and red break flash, clean shadow removal, optional value/percentage text, and zero-FPS-cost event-driven design.
 [/list]
 ```

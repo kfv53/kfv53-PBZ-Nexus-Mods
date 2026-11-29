@@ -18,7 +18,7 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZCenterBars";
-const VERSION = "1.0.0";
+const VERSION = "1.0.2";
 const SETTINGS_FILE = "PBZCenterBars.txt";
 const LOG_FILE = "PBZCenterBars.log";
 
@@ -110,6 +110,7 @@ let lastSqText = "";
 let lastHpText = "";
 let lastBrokenVisual = null;
 let diagLoggedPath = "";
+let textShownLogged = false;
 
 // ============================================================================
 // Utilities & Logging
@@ -611,14 +612,15 @@ function unmountTextOverlays() {
         if (textMount.ownsCanvas && isAlive(textMount.canvasPanel)) {
             textMount.canvasPanel.RemoveFromParent();
         } else {
-            if (isAlive(textMount.sqText)) textMount.sqText.RemoveFromParent();
-            if (isAlive(textMount.hpText)) textMount.hpText.RemoveFromParent();
+            if (isAlive(textMount.sqBox)) textMount.sqBox.RemoveFromParent();
+            if (isAlive(textMount.hpBox)) textMount.hpBox.RemoveFromParent();
         }
     } catch (_) {}
     textMount = null;
     lastSqText = "";
     lastHpText = "";
     lastBrokenVisual = null;
+    textShownLogged = false;
 }
 
 function applyTextFont(label, fontSize) {
@@ -641,6 +643,12 @@ function ensureTextOverlays(hudLayout) {
     try {
         if (hudLayout.WidgetTree && isAlive(hudLayout.WidgetTree.RootWidget)) {
             rootCandidates.push(hudLayout.WidgetTree.RootWidget);
+        }
+    } catch (_) {}
+    try {
+        if (hudLayout.WB_PlayerHPBar_82 && typeof hudLayout.WB_PlayerHPBar_82.GetParent === "function") {
+            const p = hudLayout.WB_PlayerHPBar_82.GetParent();
+            if (isAlive(p) && !rootCandidates.includes(p)) rootCandidates.push(p);
         }
     } catch (_) {}
 
@@ -671,6 +679,15 @@ function ensureTextOverlays(hudLayout) {
     if (!isAlive(canvasPanel)) return false;
 
     const makeLabel = () => {
+        // Wrap TextBlock in SizeBox + Overlay (avoids UE5 CanvasPanel AutoSize(0,0) caching on bare Collapsed TextBlock)
+        const box = UE.NewObject(UE.SizeBox.StaticClass(), hudLayout);
+        box.SetWidthOverride(260);
+        box.SetHeightOverride(24);
+        box.SetVisibility(UE.ESlateVisibility.Collapsed);
+
+        const ov = UE.NewObject(UE.Overlay.StaticClass(), hudLayout);
+        box.AddChild(ov);
+
         const lbl = UE.NewObject(UE.TextBlock.StaticClass(), hudLayout);
         lbl.SetText(toFText(""));
         lbl.SetColorAndOpacity(makeSlateColor(COLOR_TEXT_NORMAL));
@@ -680,21 +697,26 @@ function ensureTextOverlays(hudLayout) {
             lbl.SetShadowOffset(new UE.Vector2D(1.0, 1.0));
             lbl.SetShadowColorAndOpacity(new UE.LinearColor(0, 0, 0, 0.96));
         } catch (_) {}
-        lbl.SetVisibility(UE.ESlateVisibility.Collapsed);
-        const slot = canvasPanel.AddChildToCanvas(lbl);
+        const ovSlot = ov.AddChildToOverlay(lbl);
+        if (ovSlot) {
+            ovSlot.SetHorizontalAlignment(UE.EHorizontalAlignment.HAlign_Center);
+            ovSlot.SetVerticalAlignment(UE.EVerticalAlignment.VAlign_Center);
+        }
+
+        const slot = canvasPanel.AddChildToCanvas(box);
         if (slot) {
             slot.SetAnchors(new UE.Anchors(new UE.Vector2D(0.5, 1.0), new UE.Vector2D(0.5, 1.0)));
             slot.SetAlignment(new UE.Vector2D(0.5, 0.5));
             slot.SetAutoSize(true);
             if (typeof slot.SetZOrder === "function") slot.SetZOrder(60);
         }
-        return [lbl, slot];
+        return [box, lbl, slot];
     };
 
-    const [sqText, sqSlot] = makeLabel();
-    const [hpText, hpSlot] = makeLabel();
+    const [sqBox, sqText, sqSlot] = makeLabel();
+    const [hpBox, hpText, hpSlot] = makeLabel();
 
-    textMount = { ownsCanvas, canvasPanel, sqText, sqSlot, hpText, hpSlot };
+    textMount = { ownsCanvas, canvasPanel, sqBox, sqText, sqSlot, hpBox, hpText, hpSlot };
     return true;
 }
 
@@ -832,8 +854,8 @@ function formatBarText(cur, max) {
 function hideTextOverlays() {
     if (!textMount) return;
     try {
-        if (isAlive(textMount.sqText)) textMount.sqText.SetVisibility(UE.ESlateVisibility.Collapsed);
-        if (isAlive(textMount.hpText)) textMount.hpText.SetVisibility(UE.ESlateVisibility.Collapsed);
+        if (isAlive(textMount.sqBox)) textMount.sqBox.SetVisibility(UE.ESlateVisibility.Collapsed);
+        if (isAlive(textMount.hpBox)) textMount.hpBox.SetVisibility(UE.ESlateVisibility.Collapsed);
     } catch (_) {}
 }
 
@@ -849,10 +871,10 @@ function updateTextOnly() {
     const isBroken = stateBroken || stateNoShachi;
 
     // Sha-Qi centered text
-    if (config.centerShaQiBar && isAlive(textMount.sqText)) {
+    if (config.centerShaQiBar && isAlive(textMount.sqBox) && isAlive(textMount.sqText)) {
         const txt = formatBarText(stateShachi, stateShachiMax);
         try {
-            textMount.sqText.SetVisibility(UE.ESlateVisibility.HitTestInvisible);
+            textMount.sqBox.SetVisibility(UE.ESlateVisibility.HitTestInvisible);
             if (txt !== lastSqText) {
                 textMount.sqText.SetText(toFText(txt));
                 lastSqText = txt;
@@ -861,23 +883,28 @@ function updateTextOnly() {
                 textMount.sqText.SetColorAndOpacity(makeSlateColor(isBroken ? COLOR_TEXT_BROKEN : COLOR_TEXT_NORMAL));
                 lastBrokenVisual = isBroken;
             }
+            if (!textShownLogged) {
+                textShownLogged = true;
+                log("Text overlay active: mode=" + config.textMode + ", sq=\"" + txt + "\"");
+                flushLog();
+            }
         } catch (_) {}
-    } else if (isAlive(textMount.sqText)) {
-        try { textMount.sqText.SetVisibility(UE.ESlateVisibility.Collapsed); } catch (_) {}
+    } else if (isAlive(textMount.sqBox)) {
+        try { textMount.sqBox.SetVisibility(UE.ESlateVisibility.Collapsed); } catch (_) {}
     }
 
     // HP centered text
-    if (config.centerHpBar && isAlive(textMount.hpText)) {
+    if (config.centerHpBar && isAlive(textMount.hpBox) && isAlive(textMount.hpText)) {
         const txt = formatBarText(stateHp, stateHpMax);
         try {
-            textMount.hpText.SetVisibility(UE.ESlateVisibility.HitTestInvisible);
+            textMount.hpBox.SetVisibility(UE.ESlateVisibility.HitTestInvisible);
             if (txt !== lastHpText) {
                 textMount.hpText.SetText(toFText(txt));
                 lastHpText = txt;
             }
         } catch (_) {}
-    } else if (isAlive(textMount.hpText)) {
-        try { textMount.hpText.SetVisibility(UE.ESlateVisibility.Collapsed); } catch (_) {}
+    } else if (isAlive(textMount.hpBox)) {
+        try { textMount.hpBox.SetVisibility(UE.ESlateVisibility.Collapsed); } catch (_) {}
     }
 }
 
@@ -1082,12 +1109,10 @@ function watchdogTick() {
 
     if (!suppressed) {
         try {
-            if (!hudRef || !isAlive(hudRef.hudLayout) || !isAlive(hudRef.playerHpWidget)) {
+            if (!hudRef || !isAlive(hudRef.hudLayout)) {
                 suppressed = true;
             } else if ((typeof hudRef.hudLayout.IsActivated === "function" && !hudRef.hudLayout.IsActivated()) ||
-                       (typeof hudRef.hudLayout.IsVisible === "function" && !hudRef.hudLayout.IsVisible()) ||
-                       !hudRef.playerHpWidget.IsVisible() ||
-                       hudRef.playerHpWidget.GetRenderOpacity() <= 0.05) {
+                       (typeof hudRef.hudLayout.IsVisible === "function" && !hudRef.hudLayout.IsVisible())) {
                 suppressed = true;
             } else {
                 if (!isAlive(cachedPlayerHud) && typeof pc.GetHUD === "function") {
