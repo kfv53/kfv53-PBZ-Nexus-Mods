@@ -21,6 +21,7 @@
 | [**PBZExtraAccessorySlots**](./PBZExtraAccessorySlots) | `v1.3.1` | **额外饰品栏扩展**：在保留原版 1~6 号饰品栏自然解锁进度的前提下，在后续追加 0~12 个额外解锁饰品栏；完整支持原生 3 列网格排版、手柄/键鼠导航、真实 GAS 词条效果与精炼等级、独立 JSON 持久化及安全自动卸下。 | [CHANGELOG](./PBZExtraAccessorySlots/CHANGELOG.md) |
 | [**PBZWeatherControl**](./PBZWeatherControl) | `v1.1.3` | **全地图天气与光照控制**：基于游戏原生 UDS/UDW 系统，在任意当前地图实时切换 13 种天气预设（晴空万里、大雪、暴风雪、沙尘暴、大雨等）、7 种时间段光照氛围、阳光/天光/雾效/饱和度/太阳方位角与晴天地面烘干，支持进图原版快照与一键无损恢复。 | [CHANGELOG](./PBZWeatherControl/CHANGELOG.md) |
 | [**PBZFreeRevert**](./PBZFreeRevert) | `v1.0.0` | **武器/影之武装/饰品/药品免费回退重置（1.03+ 纯 JS 兼容版）**：主武器与影之武装免重铸符直接回退 Lv.1 并全额返还材料与残渣，跳过突破符箓弹窗；饰品与药品强化页新增原生回退键（T / Y）及中英文确认框，全额返还残渣与材料并自动重装刷新词条，零 UE4SS 钩子冲突。 | [CHANGELOG](./PBZFreeRevert/CHANGELOG.md) |
+| [**PBZFollowShaQi**](./PBZFollowShaQi) | `v1.0.0` | **角色身旁杀气指示器（纯 JS 无 UE4SS）**：在角色身旁显示可实时切换的圆环或极简细竖条杀气条（支持静态固定防眩晕与 3D 跟随两种模式），正常金黄、破防瞬间变红闪烁；基于原生 GAS 事件驱动、空闲 0 Hz 休眠，几乎零帧数开销，支持 PBZ Mods Menu 全面自定义。 | [CHANGELOG](./PBZFollowShaQi/CHANGELOG.md) |
 
 ---
 

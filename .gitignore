@@ -19,6 +19,8 @@
 !PBZWeatherControl/**
 !PBZFreeRevert/
 !PBZFreeRevert/**
+!PBZFollowShaQi/
+!PBZFollowShaQi/**
 
 # Exclude temporary/local runtime files even inside tracked folders
 *.log
