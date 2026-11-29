@@ -21,6 +21,8 @@
 !PBZFreeRevert/**
 !PBZFollowShaQi/
 !PBZFollowShaQi/**
+!PBZCenterBars/
+!PBZCenterBars/**
 
 # Exclude temporary/local runtime files even inside tracked folders
 *.log
