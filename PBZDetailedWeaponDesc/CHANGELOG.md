@@ -1,5 +1,10 @@
 # Changelog — PBZDetailedWeaponDesc (Standard Edition)
 
+## v1.5.0
+- Fixed Snap-Soul ("脱胎换骨") transformed weapons showing their pre-Snap-Soul bottom move table: now detects `MainWeaponInfos.Get(weaponID).bAlreadySnapSoul` and automatically switches to the true post-Snap-Soul weapon (**黑伤 → 黑魔伤**, **长形黑伤 → 炽刃**, **黑伤双刃 → 绝影**, **乱莺剑 → 天邈·乱莺**, **痴者残剑 → 痴者醉剑**).
+- Added complete engine-verified skill & buff multipliers (all 5 languages) for Snap-Soul transformed weapons: **炽刃** (`焰波`, `燧断` Lv1/2/3 charge & ground fire), **黑魔伤** (`血脉觉醒`, `魔浪滔天`), **天邈·乱莺** (`邈影连莺声` 12-hit finisher), and merged **绝影** base dual-blade combos with its unique Shadow/Crow skills.
+- Fixed **长形黑伤 / 炽刃** Lv5 (`旋风斩击` 2 hits: 400% DMG / 550% Sha-Chi) vs Lv15 (`【刀劲】` Lv1/2/3: +13%/+20%/+30% DMG, Lv3 +10% Sha-Chi) milestone mapping.
+
 ## v1.4.0
 - Added full authentic **Russian (`ru`)** localization aligned strictly with official *Phantom Blade Zero* Russian terminology (`ru/Game.locres`, e.g. `Фантомный коготь`, `Ша-Ци`, `Искра сознания`, `Эрозия Ауры Демона`), automatically following the game's UI language across all 100 upgrade/skill entries, 48 weapons, and `PBZ Mods Menu` labels.
 - Added **Native Dynamic Button Icons (`<InputAction/>`)** for all combo sequences (`X` / `Y` → `LightAttack` / `HeavyAttack`), automatically adapting in real time to Xbox controllers, PlayStation controllers, PC Keyboard+Mouse, and **custom keybindings**! Includes a live `Use Native Button Icons` toggle in `PBZ Mods Menu` (default ON; turn OFF to revert to plain `X`/`Y` text).

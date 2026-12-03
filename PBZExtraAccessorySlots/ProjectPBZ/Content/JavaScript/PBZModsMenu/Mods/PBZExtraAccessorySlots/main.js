@@ -13,9 +13,9 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZExtraAccessorySlots";
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 const VANILLA_SLOTS = 6;
-const MAX_EXTRA_SLOTS = 12;
+const MAX_EXTRA_SLOTS = 60;
 const SLOTS_PER_ROW = 3;
 const SCROLL_THRESHOLD_TOTAL_SLOTS = 9; // Enable vertical ScrollBox when total slots > 9 (>3 rows)
 const VISIBLE_SCROLL_ROWS = 3;          // Keep 3 full rows visible without squishing icons
@@ -1604,8 +1604,8 @@ function registerMenu() {
         id: MOD_ID,
         title: label("Extra Accessory Slots", "额外饰品栏位"),
         description: label(
-            "Adds 0-12 extra unlocked accessory slots after the 6 vanilla slots without altering vanilla unlock progress.",
-            "在原版 6 个饰品栏位之后追加 0~12 个已解锁栏位，保留原版栏位解锁状态，调小栏位时自动安全卸下回背包。"
+            "Adds 0-60 extra unlocked accessory slots after the 6 vanilla slots without altering vanilla unlock progress.",
+            "在原版 6 个饰品栏位之后追加 0~60 个已解锁栏位，保留原版栏位解锁状态，调小栏位时自动安全卸下回背包。"
         ),
         version: VERSION,
         file: SETTINGS_FILE,
@@ -1625,7 +1625,7 @@ function registerMenu() {
                 max: MAX_EXTRA_SLOTS,
                 step: 1,
                 default: defaults.extraSlots,
-                help: "0-12 extra unlocked slots appended after vanilla slots 1-6 / 在原版 1~6 格之后追加 0~12 个已解锁栏位",
+                help: "0-60 extra unlocked slots appended after vanilla slots 1-6 / 在原版 1~6 格之后追加 0~60 个已解锁栏位",
             },
             {
                 key: "uncapSameType",

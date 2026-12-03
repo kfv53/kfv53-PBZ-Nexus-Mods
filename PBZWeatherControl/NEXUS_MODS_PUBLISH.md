@@ -1,4 +1,4 @@
-# Nexus Mods Publishing Kit — PBZWeatherControl v1.1.3
+# Nexus Mods Publishing Kit — PBZWeatherControl v1.2.0
 
 ---
 
@@ -6,8 +6,8 @@
 
 - **Mod Name**: `PBZ Weather and Lighting Control`
 - **Category**: `Visuals and Graphics` (or `Gameplay` if `Visuals and Graphics` is unavailable)
-- **Version**: `1.1.3`
-- **Release Archive**: `PBZWeatherControl_v1.1.3.zip`
+- **Version**: `1.2.0`
+- **Release Archive**: `PBZWeatherControl_v1.2.0.zip`
 - **Requirements**: `PBZ Mods Menu` (Required — list in Requirements tab)
 
 ---
@@ -23,14 +23,14 @@ Change weather, time of day, sunlight, fog, and ground dryness live in any map v
 ## 3. File Upload Fields (Each Verified ≤ 220 UTF-8 bytes)
 
 - **File Name**: `PBZWeatherControl`
-- **File Version**: `1.1.3`
+- **File Version**: `1.2.0`
 - **File Description**:
 ```text
 Real-time weather and lighting controller for any map via PBZ Mods Menu. 任意地图实时天气与光照控制。
 ```
 - **File Upload Changelog**:
 ```text
-v1.1.3: Fixed rain particles not reappearing when restoring Map Default after sunny/snowy presets; includes v1.1.x lighting, Wwise audio, and crash fixes.
+v1.2.0: Added full 15-locale Mods Menu localization (EN, ZH-Hans/Hant, ES-ES/419, DE, FR, IT, JA, KO, PT-BR/PT, RU, TH, VI).
 ```
 
 ---
@@ -48,6 +48,7 @@ Feature design, in-game testing across maps, and all screenshots/cover media wer
 
 ## 5. Full Nexus Mods Description (BBCode — Paste in Source / BBCode Mode)
 
+```text
 [size=4][b]Description[/b][/size]
 
 Tired of Pangzhen always being overcast and rainy, or want to explore any chapter of [b]Phantom Blade Zero[/b] under bright sunshine, heavy snow, dramatic sunset, or a roaring sandstorm?
@@ -65,7 +66,7 @@ All settings start at [b]Map Default[/b] (zero changes until you adjust an optio
 [*][b]Fine Lighting and Fog Sliders[/b]: Real-time multipliers for Sunlight Intensity, Sky / Ambient Light, Fog Density Scale (set to 0.0 for crystal-clear visibility), Color Saturation, and Sun Direction Offset (-180 to +180 degrees).
 [*][b]Auto Dry Ground in Clear Weather[/b]: Automatically removes wet ground reflections and hides eaves rain-drip particles when switching to sunny or non-rainy presets.
 [*][b]Lossless Map Default Restore[/b]: Snapshots each map's original Global Weather State, UDW, and UDS values — turn off the master toggle or select Map Default to immediately restore the original rain/snow/lighting.
-[*][b]Auto Language Support[/b]: Automatically switches menu labels between English and Chinese (Simplified / Traditional) based on your game language.
+[*][b]Auto Language Support (All 15 Game Locales)[/b]: Automatically matches your game language across English, Simplified/Traditional Chinese, Spanish (Spain and Latin America), German, French, Italian, Japanese, Korean, Portuguese (BR/PT), Russian, Thai, and Vietnamese.
 [*][b]Pure Native JS Mod[/b]: Zero .pak conflicts, no vanilla files overwritten, and does not modify save files.
 [/list]
 
@@ -97,6 +98,7 @@ All settings start at [b]Map Default[/b] (zero changes until you adjust an optio
 
 [size=3][b]Changelog[/b][/size]
 [list]
+[*][b]v1.2.0[/b]: Added full 15-locale PBZ Mods Menu localization (English, Simplified/Traditional Chinese, Spanish ES/419, German, French, Italian, Japanese, Korean, Portuguese BR/PT, Russian, Thai, and Vietnamese).
 [*][b]v1.1.3[/b]: Fixed sunset/time-of-day lighting and cloud updates on world terrain, silenced Wwise rain audio in clear weather, fixed ghost heavy rain persisting into snow/sandstorm, fixed leftover ground snow on Blizzard to Sandstorm transitions, hardened crash safety, and fixed rain particles not reappearing when restoring Map Default.
 [*][b]v1.0.0[/b]: Initial release — 13 real-time weather presets, 7 time-of-day moods, full lighting/fog/angle sliders, snow/dust/rain Niagara particle activation, dry ground toggle, and lossless per-map original state restore.
 [/list]
@@ -120,7 +122,7 @@ All settings start at [b]Map Default[/b] (zero changes until you adjust an optio
 [*][b]精细光照与去雾微调[/b]：实时调节阳光强度倍率、环境天光倍率、雾效浓度倍率（调至 0.0 可彻底去雾）、色彩饱和度与太阳方位角偏移（-180° 至 +180°）。
 [*][b]晴朗天气自动烘干地面[/b]：切换至晴天等无雨天气时，自动消除地面潮湿反光并隐藏房檐滴水粒子。
 [*][b]一键无损恢复原版[/b]：自动备份当前地图的原版 Global Weather State、UDW 与 UDS 状态，关闭总开关或选回「地图原版」立刻恢复原版降雨与光照。
-[*][b]多语言自动跟随[/b]：根据游戏语言自动切换中文或英文菜单。
+[*][b]全语言自动跟随（15 种官方语言）[/b]：根据游戏语言自动切换简/繁中文、英语、西班牙语（西班牙/拉美）、德语、法语、意大利语、日语、韩语、葡萄牙语（巴西/葡萄牙）、俄语、泰语与越南语。
 [*][b]纯原生 JS 模组[/b]：无需打包 .pak、不覆盖游戏原文件、不修改存档，随时安全卸载。
 [/list]
 
@@ -133,6 +135,8 @@ All settings start at [b]Map Default[/b] (zero changes until you adjust an optio
 
 [size=3][b]更新记录[/b][/size]
 [list]
+[*][b]v1.2.0[/b]：新增全 15 种游戏语言菜单本地化（简/繁中文、英、西、德、法、意、日、韩、葡、俄、泰、越）。
 [*][b]v1.1.3[/b]：修复黄昏/时刻与云量变化未同步至地图实际光照的问题；修复切晴天后雨声仍持续的问题（联动静音 UDW 与 Wwise 雨声）；彻底修复大雨切暴风雪/沙尘暴时的幽灵大雨与地面积雪残留；加固崩溃安全性；修复切回「地图原版」时原版雨丝粒子未重新出现的问题。
 [*][b]v1.0.0[/b]：正式首发，支持全地图 13 种天气预设、7 种时间段光照、完整光照/去雾/方位角滑块、飘雪/风沙粒子激活、晴天烘干地面及无损恢复原版。
 [/list]
+```

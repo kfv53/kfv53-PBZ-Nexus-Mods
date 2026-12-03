@@ -1,14 +1,16 @@
 "use strict";
 
 // ============================================================================
-// PBZCenterBars v1.0.0 (100% Native Widget Relocation — Zero Redraw, Zero FPS Cost)
+// PBZCenterBars v1.0.3 (100% Native Widget Relocation — Zero Redraw, Zero FPS Cost)
 // Pure PBZModsMenu JS Mod (Zero UE4SS) for Phantom Blade Zero (影之刃零)
 //
 // Architecture:
-// - Moves the ACTUAL live native PBZ widgets (WB_PlayerHPBar_82, AnimBreakmeterBar,
+// - Moves the ACTUAL live native PBZ bar widgets (AnimBreakmeterBar,
 //   image_shachibarbg, image_shachibarredglow, AnimHPBar_1, image_hpbg) directly
 //   to the bottom-center of the screen — 100% authentic game art, frames,
 //   shadows, native red guard-break animation, and zero bottom-left duplicates!
+// - Leaves parent WB_PlayerHPBar_82 untouched so HUD fade-in / cutscene
+//   animations never fight or snap the bars back to bottom-left.
 // - Overlays crisp, event-driven value / percentage TextBlocks centered cleanly
 //   inside each native bar.
 // - ZERO per-frame loops! Updates ONLY via native GAS AbilityAsync callbacks.
@@ -18,11 +20,12 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZCenterBars";
-const VERSION = "1.0.2";
+const VERSION = "1.0.3";
 const SETTINGS_FILE = "PBZCenterBars.txt";
 const LOG_FILE = "PBZCenterBars.log";
 
-const WATCHDOG_INTERVAL_MS = 1000; // Low-frequency map/HUD/layout watchdog
+const WATCHDOG_FAST_MS = 100;      // Fast attach on startup / map load (avoids initial flash at bottom-left)
+const WATCHDOG_IDLE_MS = 250;      // Lightweight drift & state guard (zero per-frame loop)
 const SETTINGS_POLL_MS = 4000;     // Fallback sync if settings file edited externally
 
 const COLOR_TEXT_NORMAL = { R: 0.98, G: 0.96, B: 0.92, A: 0.98 };
@@ -45,6 +48,7 @@ const config = { ...defaults };
 // Lifecycle & timers (ZERO per-frame timers!)
 let stopped = false;
 let watchdogTimer = undefined;
+let followUpTimer = undefined;
 let settingsTimer = undefined;
 
 // Persistence & logging
@@ -102,7 +106,8 @@ let boundPC = null; let pauseChangedHandler = null;
 // Native WB_PlayerHPBar_82 handles, saved original transforms & baseline geometry
 let hudRef = null;             // { hudLayout, hudPath, playerHpWidget, animHp, animSq, imgOverallBg, imgHpBg, imgSqBg, imgSqFlash, fx1, fx2, origTransforms }
 let origBaseline = null;       // { hpWidgetX, hpWidgetY, sqX, sqY, hpX, hpY, sqH, hpH }
-let textMount = null;          // { ownsCanvas, canvasPanel, sqText, sqSlot, hpText, hpSlot }
+let expectedTransforms = [];   // [{ widget, tx, ty, sx, sy, px, py }] for cutscene/animation drift recovery
+let textMount = null;          // { ownsCanvas, canvasPanel, sqBox, sqText, sqSlot, hpBox, hpText, hpSlot }
 let lastVpW = 0;
 let lastVpH = 0;
 let lastTransformKey = "";
@@ -111,6 +116,7 @@ let lastHpText = "";
 let lastBrokenVisual = null;
 let diagLoggedPath = "";
 let textShownLogged = false;
+let driftFixCount = 0;
 
 // ============================================================================
 // Utilities & Logging
@@ -423,6 +429,18 @@ function bindPawnListeners(pawn) {
     updateTextOnly();
 }
 
+function scheduleFollowUpCheck() {
+    if (stopped) return;
+    if (followUpTimer !== undefined) {
+        clearTimeout(followUpTimer);
+        followUpTimer = undefined;
+    }
+    followUpTimer = setTimeout(() => {
+        followUpTimer = undefined;
+        if (!stopped) applyRelocationAndText();
+    }, 150);
+}
+
 function bindUIListeners(pc) {
     if (!isAlive(pc)) return;
     if (boundPC !== pc) {
@@ -439,7 +457,12 @@ function bindUIListeners(pc) {
                 pauseChangedHandler = (isPaused) => {
                     if (stopped) return;
                     statePaused = !!isPaused;
-                    updateTextOnly();
+                    if (!statePaused) {
+                        applyRelocationAndText();
+                        scheduleFollowUpCheck();
+                    } else {
+                        updateTextOnly();
+                    }
                 };
                 pc.OnGamePausedChanged.Add(pauseChangedHandler);
             }
@@ -469,7 +492,12 @@ function bindUIListeners(pc) {
                 inputModeHandler = (mode) => {
                     if (stopped) return;
                     stateMenuOpen = (mode === UE.ECommonInputMode.Menu);
-                    updateTextOnly();
+                    if (!stateMenuOpen) {
+                        applyRelocationAndText();
+                        scheduleFollowUpCheck();
+                    } else {
+                        updateTextOnly();
+                    }
                 };
                 routerBase.ChangeUIInputMode.Add(inputModeHandler);
             }
@@ -742,6 +770,7 @@ function discoverNativeHud(worldCtx) {
     if (hudRef) resetNativeWidgetTransforms(hudRef);
     unmountTextOverlays();
     origBaseline = null;
+    expectedTransforms = [];
     lastTransformKey = "";
 
     let imgOverallBg = null;
@@ -764,8 +793,11 @@ function discoverNativeHud(worldCtx) {
         else if (wName.includes("shachibarbg")) imgSqBg = w;
     }
 
+    // NOTE: We intentionally do NOT track or transform playerHpWidget (WB_PlayerHPBar_82) itself!
+    // W_FrontEndHUDLayout animates WB_PlayerHPBar_82's RenderTransform on startup and cutscenes;
+    // moving only the child bar widgets keeps them immune to parent animation overrides while
+    // still inheriting native HUD fade-in / fade-out opacity cleanly.
     const tracked = [
-        playerHpWidget,
         playerHpWidget.AnimHPBar_1,
         playerHpWidget.AnimBreakmeterBar,
         imgOverallBg,
@@ -814,7 +846,7 @@ function captureOriginalBaseline(pc) {
     if (!hudRef || !isAlive(pc)) return false;
     if (origBaseline) return true;
 
-    // Ensure zero transform while measuring baseline coordinates
+    // Ensure original child transforms while measuring baseline coordinates
     resetNativeWidgetTransforms(hudRef);
 
     const wRect = getWidgetViewportRect(pc, hudRef.playerHpWidget);
@@ -823,14 +855,25 @@ function captureOriginalBaseline(pc) {
 
     if (!wRect || !sqRect) return false;
 
+    // Subtract any live parent WB_PlayerHPBar_82 slide-in animation translation so baseline is exact
+    let parentTx = 0;
+    let parentTy = 0;
+    try {
+        const prt = hudRef.playerHpWidget.RenderTransform;
+        if (prt && prt.Translation) {
+            if (Number.isFinite(prt.Translation.X)) parentTx = prt.Translation.X;
+            if (Number.isFinite(prt.Translation.Y)) parentTy = prt.Translation.Y;
+        }
+    } catch (_) {}
+
     origBaseline = {
-        hpWidgetX: wRect.x,
-        hpWidgetY: wRect.y,
-        sqX: sqRect.x,
-        sqY: sqRect.y,
+        hpWidgetX: wRect.x - parentTx,
+        hpWidgetY: wRect.y - parentTy,
+        sqX: sqRect.x - parentTx,
+        sqY: sqRect.y - parentTy,
         sqH: sqRect.h > 4 ? sqRect.h : 12,
-        hpX: hpRect ? hpRect.x : wRect.x,
-        hpY: hpRect ? hpRect.y : wRect.y,
+        hpX: hpRect ? (hpRect.x - parentTx) : (wRect.x - parentTx),
+        hpY: hpRect ? (hpRect.y - parentTy) : (wRect.y - parentTy),
         hpH: hpRect && hpRect.h > 4 ? hpRect.h : 16,
     };
 
@@ -908,11 +951,83 @@ function updateTextOnly() {
     }
 }
 
+function applyExpectedToGroup(widgets, dx, dy, scale, pivot) {
+    for (const w of widgets) {
+        if (!isAlive(w)) continue;
+        const s = getOrigSnap(hudRef, w);
+        const tx = s.tx + dx;
+        const ty = s.ty + dy;
+        const sx = s.sx * scale;
+        const sy = s.sy * scale;
+        expectedTransforms.push({ widget: w, tx, ty, sx, sy, px: pivot.X, py: pivot.Y });
+        try {
+            w.SetRenderTransformPivot(pivot);
+            w.SetRenderScale(new UE.Vector2D(sx, sy));
+            w.SetRenderTranslation(new UE.Vector2D(tx, ty));
+        } catch (_) {}
+    }
+}
+
+function applyAuxVisibility() {
+    if (!hudRef) return;
+    if (config.hideSplitShadow && isAlive(hudRef.imgOverallBg)) {
+        try { hudRef.imgOverallBg.SetRenderOpacity(0); } catch (_) {}
+    }
+    if (config.centerShaQiBar) {
+        if (isAlive(hudRef.fx1)) { try { hudRef.fx1.SetRenderOpacity(0); } catch (_) {} }
+        if (isAlive(hudRef.fx2)) { try { hudRef.fx2.SetRenderOpacity(0); } catch (_) {} }
+    }
+}
+
+function hasTransformDrifted() {
+    if (!hudRef || expectedTransforms.length === 0) return false;
+    for (const exp of expectedTransforms) {
+        if (!isAlive(exp.widget)) return true;
+        try {
+            const rt = exp.widget.RenderTransform;
+            if (!rt || !rt.Translation || !rt.Scale) return true;
+            if (Math.abs(rt.Translation.X - exp.tx) > 1.5 ||
+                Math.abs(rt.Translation.Y - exp.ty) > 1.5 ||
+                Math.abs(rt.Scale.X - exp.sx) > 0.02 ||
+                Math.abs(rt.Scale.Y - exp.sy) > 0.02) {
+                return true;
+            }
+        } catch (_) {
+            return true;
+        }
+    }
+    if (config.hideSplitShadow && isAlive(hudRef.imgOverallBg)) {
+        try {
+            if (hudRef.imgOverallBg.GetRenderOpacity() > 0.05) return true;
+        } catch (_) {}
+    }
+    if (config.centerShaQiBar) {
+        try {
+            if (isAlive(hudRef.fx1) && hudRef.fx1.GetRenderOpacity() > 0.05) return true;
+            if (isAlive(hudRef.fx2) && hudRef.fx2.GetRenderOpacity() > 0.05) return true;
+        } catch (_) {}
+    }
+    return false;
+}
+
+function reapplyExpectedTransforms() {
+    for (const exp of expectedTransforms) {
+        if (!isAlive(exp.widget)) continue;
+        try {
+            exp.widget.SetRenderTransformPivot(new UE.Vector2D(exp.px, exp.py));
+            exp.widget.SetRenderScale(new UE.Vector2D(exp.sx, exp.sy));
+            exp.widget.SetRenderTranslation(new UE.Vector2D(exp.tx, exp.ty));
+        } catch (_) {}
+    }
+    applyAuxVisibility();
+}
+
 function applyRelocationAndText() {
     if (!hudRef || !isAlive(hudRef.playerHpWidget) || !isAlive(cachedPC)) return;
 
     if (!config.enabled || (!config.centerShaQiBar && !config.centerHpBar)) {
         resetNativeWidgetTransforms(hudRef);
+        expectedTransforms = [];
         hideTextOverlays();
         lastTransformKey = "disabled";
         return;
@@ -945,9 +1060,9 @@ function applyRelocationAndText() {
     if (tKey !== lastTransformKey) {
         lastTransformKey = tKey;
         resetNativeWidgetTransforms(hudRef);
+        expectedTransforms = [];
 
         const pivot = new UE.Vector2D(0.0, 0.5);
-        const scaleVec = new UE.Vector2D(scale, scale);
 
         let sqPosX = config.offsetX;
         let sqPosY = -config.offsetY;
@@ -955,33 +1070,30 @@ function applyRelocationAndText() {
         let hpPosY = -(config.offsetY + Math.round(14 * scale));
 
         if (config.centerShaQiBar && config.centerHpBar) {
-            // Move the ENTIRE native WB_PlayerHPBar_82 as ONE cohesive unit!
+            // Move BOTH native bar child groups directly (NOT WB_PlayerHPBar_82 itself!).
+            // This keeps both bars 100% left-aligned with authentic scaled spacing while staying
+            // completely immune to W_FrontEndHUDLayout startup/cutscene animations on WB_PlayerHPBar_82.
             const refW = Math.max(hpW, sqW) * scale;
             const targetLeftX = vp.w * 0.5 - refW * 0.5 + config.offsetX;
-            const targetBottomY = vp.h - config.offsetY;
+            const targetSqCenterY = vp.h - config.offsetY;
+            const nativeGapY = Math.max(8, (origBaseline.sqY + origBaseline.sqH * 0.5) - (origBaseline.hpY + origBaseline.hpH * 0.5));
+            const targetHpCenterY = targetSqCenterY - nativeGapY * scale;
+            const hpRelLeftX = (origBaseline.hpX - origBaseline.sqX) * scale;
 
-            const dx = targetLeftX - origBaseline.hpWidgetX;
-            const dy = targetBottomY - (origBaseline.sqY + origBaseline.sqH * 0.5);
+            const sqDx = targetLeftX - origBaseline.sqX;
+            const sqDy = targetSqCenterY - (origBaseline.sqY + origBaseline.sqH * 0.5);
+            applyExpectedToGroup([hudRef.imgSqBg, hudRef.imgSqFlash, hudRef.animSq], sqDx, sqDy, scale, pivot);
 
-            const wSnap = getOrigSnap(hudRef, hudRef.playerHpWidget);
-            try {
-                hudRef.playerHpWidget.SetRenderTransformPivot(new UE.Vector2D(0.0, 0.5));
-                hudRef.playerHpWidget.SetRenderScale(new UE.Vector2D(wSnap.sx * scale, wSnap.sy * scale));
-                hudRef.playerHpWidget.SetRenderTranslation(new UE.Vector2D(wSnap.tx + dx, wSnap.ty + dy));
-            } catch (_) {}
+            const hpDx = (targetLeftX + hpRelLeftX) - origBaseline.hpX;
+            const hpDy = targetHpCenterY - (origBaseline.hpY + origBaseline.hpH * 0.5);
+            applyExpectedToGroup([hudRef.imgHpBg, hudRef.animHp], hpDx, hpDy, scale, pivot);
 
-            // Hide image_overallbg (the vertical dark/white left cap that normally hides under the bottom-left medicine icon)
-            if (config.hideSplitShadow && isAlive(hudRef.imgOverallBg)) {
-                try { hudRef.imgOverallBg.SetRenderOpacity(0); } catch (_) {}
-            }
+            applyAuxVisibility();
 
-            const sqRelX = (origBaseline.sqX - origBaseline.hpWidgetX) * scale;
-            const hpRelX = (origBaseline.hpX - origBaseline.hpWidgetX) * scale;
-            const hpDy = (origBaseline.sqY - origBaseline.hpY) * scale;
-            sqPosX = config.offsetX - refW * 0.5 + sqRelX + (sqW * scale) * 0.5;
+            sqPosX = config.offsetX - refW * 0.5 + (sqW * scale) * 0.5;
             sqPosY = -config.offsetY;
-            hpPosX = config.offsetX - refW * 0.5 + hpRelX + (hpW * scale) * 0.5;
-            hpPosY = -(config.offsetY + Math.max(12, Math.round(hpDy)));
+            hpPosX = config.offsetX - refW * 0.5 + hpRelLeftX + (hpW * scale) * 0.5;
+            hpPosY = -(config.offsetY + Math.round(nativeGapY * scale));
         } else if (config.centerShaQiBar) {
             // Move ONLY the native Sha-Qi bar group (AnimBreakmeterBar + image_shachibarbg + image_shachibarredglow)!
             // CRITICAL: multiply each widget's ORIGINAL RenderTransform.Scale (e.g. image_shachibarbg uses Scale.X ~16 to stretch its 32x32 brush!)
@@ -991,22 +1103,8 @@ function applyRelocationAndText() {
             const dx = targetLeftX - origBaseline.sqX;
             const dy = targetCenterY - (origBaseline.sqY + origBaseline.sqH * 0.5);
 
-            const sqGroup = [hudRef.imgSqBg, hudRef.imgSqFlash, hudRef.animSq];
-            for (const w of sqGroup) {
-                if (!isAlive(w)) continue;
-                const s = getOrigSnap(hudRef, w);
-                try {
-                    w.SetRenderTransformPivot(pivot);
-                    w.SetRenderScale(new UE.Vector2D(s.sx * scale, s.sy * scale));
-                    w.SetRenderTranslation(new UE.Vector2D(s.tx + dx, s.ty + dy));
-                } catch (_) {}
-            }
-
-            if (config.hideSplitShadow && isAlive(hudRef.imgOverallBg)) {
-                try { hudRef.imgOverallBg.SetRenderOpacity(0); } catch (_) {}
-            }
-            if (isAlive(hudRef.fx1)) { try { hudRef.fx1.SetRenderOpacity(0); } catch (_) {} }
-            if (isAlive(hudRef.fx2)) { try { hudRef.fx2.SetRenderOpacity(0); } catch (_) {} }
+            applyExpectedToGroup([hudRef.imgSqBg, hudRef.imgSqFlash, hudRef.animSq], dx, dy, scale, pivot);
+            applyAuxVisibility();
 
             sqPosX = config.offsetX;
             sqPosY = -config.offsetY;
@@ -1018,20 +1116,8 @@ function applyRelocationAndText() {
             const dx = targetLeftX - origBaseline.hpX;
             const dy = targetCenterY - (origBaseline.hpY + origBaseline.hpH * 0.5);
 
-            const hpGroup = [hudRef.imgHpBg, hudRef.animHp];
-            for (const w of hpGroup) {
-                if (!isAlive(w)) continue;
-                const s = getOrigSnap(hudRef, w);
-                try {
-                    w.SetRenderTransformPivot(pivot);
-                    w.SetRenderScale(new UE.Vector2D(s.sx * scale, s.sy * scale));
-                    w.SetRenderTranslation(new UE.Vector2D(s.tx + dx, s.ty + dy));
-                } catch (_) {}
-            }
-
-            if (config.hideSplitShadow && isAlive(hudRef.imgOverallBg)) {
-                try { hudRef.imgOverallBg.SetRenderOpacity(0); } catch (_) {}
-            }
+            applyExpectedToGroup([hudRef.imgHpBg, hudRef.animHp], dx, dy, scale, pivot);
+            applyAuxVisibility();
 
             hpPosX = config.offsetX;
             hpPosY = -config.offsetY;
@@ -1050,14 +1136,38 @@ function applyRelocationAndText() {
                 }
             } catch (_) {}
         }
+    } else if (hasTransformDrifted()) {
+        // Recover seamlessly if a cutscene or game animation reset a widget's RenderTransform or opacity
+        reapplyExpectedTransforms();
+        driftFixCount++;
+        if (driftFixCount <= 5) {
+            log("Recovered native bar transform after external reset (#" + driftFixCount + ")");
+            flushLog();
+        }
     }
 
     updateTextOnly();
 }
 
 // ============================================================================
-// Low-Frequency Watchdog (1.0s) — Handles Map Loads, Respawn & Cutscenes
+// Adaptive Low-Frequency Watchdog — Fast Startup Attach + Cutscene Drift Guard
 // ============================================================================
+
+function scheduleNextWatchdog() {
+    if (stopped) return;
+    if (watchdogTimer !== undefined) {
+        clearTimeout(watchdogTimer);
+        watchdogTimer = undefined;
+    }
+    const needsFastAttach = !hudRef || !isAlive(hudRef.playerHpWidget) || !origBaseline || stateUiSuppressed;
+    const delay = needsFastAttach ? WATCHDOG_FAST_MS : WATCHDOG_IDLE_MS;
+    watchdogTimer = setTimeout(() => {
+        watchdogTimer = undefined;
+        if (stopped) return;
+        try { watchdogTick(); } catch (_) {}
+        scheduleNextWatchdog();
+    }, delay);
+}
 
 function watchdogTick() {
     if (stopped) return;
@@ -1134,16 +1244,23 @@ function watchdogTick() {
         }
     } catch (_) {}
 
+    const wasSuppressed = stateUiSuppressed;
     stateUiSuppressed = suppressed;
 
     // Re-check viewport size in case user resized window
     const vp = getViewportSize(pc);
     if (Math.abs(vp.w - lastVpW) > 1 || Math.abs(vp.h - lastVpH) > 1) {
         origBaseline = null;
+        expectedTransforms = [];
         lastTransformKey = "";
     }
 
     applyRelocationAndText();
+
+    // When returning from a cutscene or hidden-UI state, also schedule a 150ms follow-up check
+    if (wasSuppressed && !suppressed) {
+        scheduleFollowUpCheck();
+    }
 }
 
 // ============================================================================
@@ -1243,9 +1360,19 @@ function readSettings() {
     const text = String(puerts.$unref(out));
     if (text === lastSettingsText) return;
     lastSettingsText = text;
+
+    // Collect key/value pairs first so legacy aliases (showHpBar/showShaQiBar)
+    // NEVER overwrite explicit centerHpBar/centerShaQiBar keys regardless of line order.
+    const parsed = {};
     for (const line of text.split(/\r?\n/)) {
         const m = /^\s*([A-Za-z0-9_]+)\s*=\s*([^;#]*?)(?:\s*[;#].*)?$/.exec(line);
-        if (m) applySetting(m[1], m[2]);
+        if (m) parsed[m[1]] = m[2];
+    }
+    const keys = Object.keys(parsed);
+    for (const k of keys) {
+        if (k === "showHpBar" && Object.prototype.hasOwnProperty.call(parsed, "centerHpBar")) continue;
+        if (k === "showShaQiBar" && Object.prototype.hasOwnProperty.call(parsed, "centerShaQiBar")) continue;
+        applySetting(k, parsed[k]);
     }
 }
 
@@ -1365,8 +1492,12 @@ function registerMenu() {
 function stop() {
     stopped = true;
     if (watchdogTimer !== undefined) {
-        clearInterval(watchdogTimer);
+        clearTimeout(watchdogTimer);
         watchdogTimer = undefined;
+    }
+    if (followUpTimer !== undefined) {
+        clearTimeout(followUpTimer);
+        followUpTimer = undefined;
     }
     if (settingsTimer !== undefined) {
         clearInterval(settingsTimer);
@@ -1378,6 +1509,7 @@ function stop() {
         resetNativeWidgetTransforms(hudRef);
         hudRef = null;
     }
+    expectedTransforms = [];
     unmountTextOverlays();
     origBaseline = null;
     cachedPC = null;
@@ -1397,7 +1529,7 @@ try {
     readSettings();
     registerMenu();
     watchdogTick();
-    watchdogTimer = setInterval(watchdogTick, WATCHDOG_INTERVAL_MS);
+    scheduleNextWatchdog();
     settingsTimer = setInterval(() => {
         if (!stopped) {
             try { readSettings(); } catch (_) {}

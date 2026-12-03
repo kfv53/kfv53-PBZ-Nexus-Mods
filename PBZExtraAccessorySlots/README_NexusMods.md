@@ -3,7 +3,7 @@
 ## 1. Short Description (Bilingual — 168 chars / 232 UTF-8 bytes, safe under 250-byte limit)
 
 ```text
-Add 0-12 extra unlocked accessory slots after vanilla slots 1-6 while keeping vanilla unlock progress. Live Mods Menu config. | 在原版6格后追加0-12个额外饰品栏，保留原版解锁进度，支持Mod菜单实时调整。
+Add 0-60 extra unlocked accessory slots after vanilla slots 1-6 while keeping vanilla unlock progress. Live Mods Menu config. | 在原版6格后追加0-60个额外饰品栏，保留原版解锁进度，支持Mod菜单实时调整。
 ```
 
 ---
@@ -14,7 +14,7 @@ Add 0-12 extra unlocked accessory slots after vanilla slots 1-6 while keeping va
 [size=5][b]Extra Accessory Slots (PBZExtraAccessorySlots)[/b][/size]
 [b]English Description First | 下方附完整中文说明[/b]
 
-[quote][b]Add 0–12 extra unlocked accessory slots to Phantom Blade Zero — without breaking your vanilla progression.[/b][/quote]
+[quote][b]Add 0–60 extra unlocked accessory slots to Phantom Blade Zero — without breaking your vanilla progression.[/b][/quote]
 
 [size=4][b]Description[/b][/size]
 Unlike mods that force-unlock all 6 base slots, [b]Extra Accessory Slots[/b] preserves the natural unlock state of your 6 vanilla slots and cleanly appends extra unlocked slots starting from Slot 7.
@@ -29,7 +29,7 @@ Unlike mods that force-unlock all 6 base slots, [b]Extra Accessory Slots[/b] pre
 [line]
 [size=4][b]Main Features[/b][/size]
 [list]
-[*][b]Progression-Friendly Additive Slots (0–12):[/b] Appends extra unlocked slots after Slot 6 without modifying vanilla slot unlock tags.
+[*][b]Progression-Friendly Additive Slots (0–60):[/b] Appends extra unlocked slots after Slot 6 without modifying vanilla slot unlock tags.
 [*][b]100% Native UI Integration:[/b] Extends the Character Equipment screen's 3-column UniformGridPanel with matching slot size, spacing, selection visuals, and full mouse + keyboard/gamepad 2D navigation.
 [*][b]Automatic Vertical Scrollbar (> 9 Total Slots):[/b] When total accessory slots exceed 9 (more than 3 rows), automatically wraps the grid in a clean vertical ScrollBox with a slim scrollbar — keeping all icon sizes and row spacing intact without squishing the UI, with full support for mouse wheel, scrollbar dragging, and smooth keyboard/gamepad auto-scrolling. When total slots are 9 or fewer, the scrollbar hides automatically.
 [*][b]Full Gameplay Effect Support:[/b] Applies real accessory GameplayEffects (including refinement levels and NG+/high-cycle bonuses) directly to your character, and automatically restores them across save reloads, map transitions, and respawns.
@@ -45,7 +45,7 @@ Open [b]Mods Menu[/b] in-game and select [b]Extra Accessory Slots[/b] to adjust 
 [list]
 [*][b]Enable mod[/b] — [color=#6aa84f][b]Default: ON[/b][/color]
 Master switch. Turning this [b]OFF[/b] safely unequips all extra-slot accessories back to your inventory and removes their active effects.
-[*][b]Extra accessory slots[/b] — [color=#6aa84f][b]Default: 1[/b][/color] [i](Range: 0–12, Step: 1)[/i]
+[*][b]Extra accessory slots[/b] — [color=#6aa84f][b]Default: 1[/b][/color] [i](Range: 0–60, Step: 1)[/i]
 Number of extra unlocked slots appended after vanilla Slots 1–6. Decreasing this number automatically unequips overflow slots.
 [*][b]Uncap same-type accessory limit[/b] — [color=#e06666][b]Default: OFF[/b][/color]
 When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipped accessories of the same category.
@@ -64,7 +64,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [*]Install [b]PBZ Mods Menu[/b] first and confirm it loads in-game.
 [*]Extract this archive into your Phantom Blade Zero root directory (e.g. [b]...\SteamLibrary\steamapps\common\PBZ\[/b]).
 [*]Verify the script is located at: [b]...\PBZ\ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZExtraAccessorySlots\main.js[/b]
-[*]Launch the game, open [b]Mods Menu -> Extra Accessory Slots[/b], and set your desired number of extra slots (0–12).
+[*]Launch the game, open [b]Mods Menu -> Extra Accessory Slots[/b], and set your desired number of extra slots (0–60).
 [/list]
 
 [b]Safe Uninstallation (Save-Safe):[/b]
@@ -76,7 +76,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [line]
 [size=5][b]额外饰品栏位（中文说明）[/b][/size]
 
-[quote][b]为《影之刃零》在原版 6 个饰品栏位之后追加 0–12 个额外已解锁栏位——完全保留原版解锁进度，不破坏流程体验。[/b][/quote]
+[quote][b]为《影之刃零》在原版 6 个饰品栏位之后追加 0–60 个额外已解锁栏位——完全保留原版解锁进度，不破坏流程体验。[/b][/quote]
 
 [size=4][b]模组简介[/b][/size]
 与直接强行解锁全部原版槽位的 Mod 不同，本模组[b]不会改动原版 1–6 格的真实解锁状态[/b]，而是从第 7 格起干净地追加额外已解锁栏位。
@@ -91,7 +91,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [line]
 [size=4][b]主要功能[/b][/size]
 [list]
-[*][b]保留原版进度的追加式栏位（0–12 格）：[/b]从第 7 格起自由追加已解锁栏位，不修改原版槽位解锁标签。
+[*][b]保留原版进度的追加式栏位（0–60 格）：[/b]从第 7 格起自由追加已解锁栏位，不修改原版槽位解锁标签。
 [*][b]原生 3 列网格无缝融合：[/b]直接挂载到装备界面的原生 3 列 UniformGridPanel，图标尺寸、横纵间距、悬停选中效果与键鼠/手柄上下左右方向键导航均与原版一致。
 [*][b]超过 9 格自动启用纵向滚动条：[/b]当总饰品栏位超过 9 个（超过 3 行）时，自动启用固定 3 行视口的精致细滚动条，保持图标尺寸与行间距不变、绝不挤压变形；支持鼠标滚轮、拖拽滚动条及键鼠/手柄切换焦点时自动平滑滚动。总栏位 ≤ 9 格时自动隐藏滚动条、保持原版布局。
 [*][b]战斗与属性效果完整生效：[/b]自动应用饰品的真实 GameplayEffect（含精炼等级与高周目额外加成），并支持读档、切图、重生后自动恢复与重新挂载。
@@ -107,7 +107,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [list]
 [*][b]启用本模组（Enable mod）[/b] — [color=#6aa84f][b]默认：开启（ON）[/b][/color]
 总开关。关闭时会自动把所有额外栏位的饰品安全卸下回背包并移除生效属性。
-[*][b]额外饰品栏位数量（Extra accessory slots）[/b] — [color=#6aa84f][b]默认：1[/b][/color] [i]（范围：0–12，步进：1）[/i]
+[*][b]额外饰品栏位数量（Extra accessory slots）[/b] — [color=#6aa84f][b]默认：1[/b][/color] [i]（范围：0–60，步进：1）[/i]
 在原版 1–6 格之后追加的已解锁栏位数量。调小数值时会自动安全卸下多余槽位的饰品。
 [*][b]解除同类饰品最多 3 个限制（Uncap same-type accessory limit）[/b] — [color=#e06666][b]默认：关闭（OFF）[/b][/color]
 开启后可同时装备超过 3 个同一类别的饰品。
@@ -126,7 +126,7 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [*]先安装前置模组 [b]PBZ Mods Menu[/b] 并确认能在游戏内正常打开。
 [*]将压缩包直接解压到《影之刃零》游戏根目录（例如 [b]...\SteamLibrary\steamapps\common\PBZ\[/b]）。
 [*]确认脚本路径为：[b]...\PBZ\ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZExtraAccessorySlots\main.js[/b]
-[*]启动游戏，打开 [b]Mods Menu -> 额外饰品栏位[/b] 即可自由调整额外栏位数量（0–12）。
+[*]启动游戏，打开 [b]Mods Menu -> 额外饰品栏位[/b] 即可自由调整额外栏位数量（0–60）。
 [/list]
 
 [b]安全卸载（不坏档）：[/b]

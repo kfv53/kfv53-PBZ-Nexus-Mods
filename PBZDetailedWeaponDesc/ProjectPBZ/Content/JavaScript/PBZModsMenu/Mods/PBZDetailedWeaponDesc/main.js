@@ -1,11 +1,12 @@
 "use strict";
 
-// PBZDetailedWeaponDesc v1.4.0
+// PBZDetailedWeaponDesc v1.5.0
 // Enhances Phantom Blade Zero weapon & shadow weapon (影之武装) descriptions with exact engine-verified
 // multipliers, upgrade percentages (including locked preview tiers), erosion/burst mechanics, and
 // clean localized combo/variant move tables.
 // - Full i18n: automatically follows the game's active language (zh-Hans / zh-Hant / en / ko / ru)
 // - Native dynamic <InputAction/> button icons (auto-adapts to Xbox / PS / PC KB+M / custom keybinds)
+// - Full Snap-Soul (铸魂) transformed weapon support (黑魔伤 / 炽刃 / 绝影 / 天邈·乱莺 / 痴者醉剑)
 // - 100% native RichText styles (<WeaponDes_Num_Green>, <WeaponDes_Main_Green>, <Character_Yellow_Decorator2>)
 // - 100% native UMG widgets (W_WeaponNormalText / W_WeaponAdvancdText / W_WeaponAdvancdNumricValueText)
 
@@ -18,9 +19,19 @@ const LOC_PATCHES = DATA.LOC_PATCHES || {};
 const EXTRA_MOVES_BY_WEAPON = DATA.EXTRA_MOVES_BY_WEAPON || {};
 
 const MOD_ID = "PBZDetailedWeaponDesc";
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const SETTINGS_FILE = "PBZDetailedWeaponDesc.txt";
 const LOG_FILE = "PBZDetailedWeaponDesc.log";
+
+// Snap-Soul ("脱胎换骨") transformed weapons keep their pre-Snap-Soul EquipDescription.Key in the table;
+// map them to their true post-Snap-Soul form whenever MainWeaponInfos.Get(weaponID).bAlreadySnapSoul is true.
+const SNAP_SOUL_EQUIP_MAP = {
+    WeaponDes_001: "WeaponDes_005", // 黑伤 → 黑魔伤
+    WeaponDes_003: "WeaponDes_103", // 乱莺剑 → 天邈·乱莺
+    WeaponDes_008: "WeaponDes_030", // 痴者残剑 → 痴者醉剑
+    WeaponDes_012: "WeaponDes_014", // 长形黑伤 → 炽刃
+    WeaponDes_022: "WeaponDes_024", // 黑伤双刃 → 绝影
+};
 
 const defaults = {
     enabled: true,
@@ -185,28 +196,38 @@ function installGetTextHook() {
     }
 }
 
-// --- Hook 2: WeaponDetailList.refreshBasic ---
-function appendExtraMoveEntries(widget, weaponID, isMain, backpackSubsystem) {
-    if (!config.enabled || !config.showExtraMoveEntries) return;
-    if (!widget || !widget.DynamicEntryBox || !widget.NormalTextClass) return;
-    if (!weaponID || weaponID === "None" || !backpackSubsystem) return;
-
+function resolveEquipKey(weaponID, isMain, backpackSubsystem) {
     let equipKey = "";
     try {
         if (isMain) {
             const d = backpackSubsystem.GetMainWeaponTableData(weaponID);
             if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
             if (d) void d.WeaponUpLevelDatas;
+            if (equipKey && SNAP_SOUL_EQUIP_MAP[equipKey] && backpackSubsystem.MainWeaponInfos) {
+                const info = backpackSubsystem.MainWeaponInfos.Get(weaponID);
+                if (info && info.bAlreadySnapSoul) {
+                    equipKey = SNAP_SOUL_EQUIP_MAP[equipKey];
+                }
+            }
         } else {
             const d = backpackSubsystem.GetShaqiWeaponTableData(weaponID);
             if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
             if (d) void d.ShaChiWeaponUpLevelData;
         }
     } catch (e) {
-        return;
+        return "";
     }
+    return equipKey && equipKey !== "None" ? equipKey : "";
+}
 
-    if (!equipKey || equipKey === "None") return;
+// --- Hook 2: WeaponDetailList.refreshBasic ---
+function appendExtraMoveEntries(widget, weaponID, isMain, backpackSubsystem) {
+    if (!config.enabled || !config.showExtraMoveEntries) return;
+    if (!widget || !widget.DynamicEntryBox || !widget.NormalTextClass) return;
+    if (!weaponID || weaponID === "None" || !backpackSubsystem) return;
+
+    const equipKey = resolveEquipKey(weaponID, isMain, backpackSubsystem);
+    if (!equipKey) return;
     const weaponPack = EXTRA_MOVES_BY_WEAPON[equipKey];
     if (!weaponPack || !Array.isArray(weaponPack.entries) || weaponPack.entries.length === 0) return;
 

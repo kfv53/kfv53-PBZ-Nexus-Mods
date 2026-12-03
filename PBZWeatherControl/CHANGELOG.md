@@ -1,5 +1,8 @@
 # Changelog — PBZWeatherControl（全地图天气与光照控制）
 
+## v1.2.0
+- **全语言本地化支持（15 个官方语言代码）**：扩展 `PBZ Mods Menu` 菜单全部标题、天气预设、时间段与帮助文本，完整支持游戏全部语言自动跟随：英语（`en`）、简体中文（`zh-Hans`）、正体中文（`zh-Hant`）、西班牙语（`es-ES` / `es-419`）、德语（`de`）、法语（`fr`）、意大利语（`it`）、日语（`ja`）、韩语（`ko`）、葡萄牙语（`pt-BR` / `pt-PT`）、俄语（`ru`）、泰语（`th`）与越南语（`vi`）。
+
 ## v1.1.3
 - **修复切回「地图原版」时原版大雨粒子不重新出现的问题**：恢复原版天气时改为调用完整的 `ensureNiagaraParticleActive()`（重新启用 `Rain System Spawning`、Tick、`Activate(true)` 与共享粒子参数），确保从晴天/雪天切回地图原版后，空中雨丝与雨滴粒子立刻恢复。
 

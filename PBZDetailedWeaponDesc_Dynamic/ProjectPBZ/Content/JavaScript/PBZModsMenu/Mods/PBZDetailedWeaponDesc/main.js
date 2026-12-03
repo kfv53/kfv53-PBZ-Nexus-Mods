@@ -1,11 +1,12 @@
 "use strict";
 
-// PBZDetailedWeaponDesc v1.4.0-Dynamic (Dynamic Live-Read Edition — Optional Mod-Compatible Build)
+// PBZDetailedWeaponDesc v1.5.0-Dynamic (Dynamic Live-Read Edition — Optional Mod-Compatible Build)
 // Lazy-reads live BulletData.DamageData and UpLevelData.GEUIDataArray directly from game memory
 // when viewing a weapon, automatically reflecting changes from third-party weapon/rebalance mods.
 // Falls back cleanly to static weapon_data.js whenever needed.
 // - Full i18n: automatically follows the game's active language (zh-Hans / zh-Hant / en / ko / ru)
 // - Native dynamic <InputAction/> button icons (auto-adapts to Xbox / PS / PC KB+M / custom keybinds)
+// - Full Snap-Soul (铸魂) transformed weapon support (黑魔伤 / 炽刃 / 绝影 / 天邈·乱莺 / 痴者醉剑)
 
 const UE = require("ue");
 const puerts = require("puerts");
@@ -19,12 +20,20 @@ const STATIC_EXTRA_MOVES = DATA.EXTRA_MOVES_BY_WEAPON || {};
 const liveLocPatches = {};
 
 const MOD_ID = "PBZDetailedWeaponDesc";
-const VERSION = "1.4.0-Dynamic";
+const VERSION = "1.5.0-Dynamic";
 const SETTINGS_FILE = "PBZDetailedWeaponDesc.txt";
 const LOG_FILE = "PBZDetailedWeaponDesc.log";
 // Defer appending extra move tables briefly so polling-based weapon mods (e.g. PBZCrimsonVow)
 // that check the last native entry in DynamicEntryBox can inject their custom sections first!
 const APPEND_DEFER_MS = 350;
+
+const SNAP_SOUL_EQUIP_MAP = {
+    WeaponDes_001: "WeaponDes_005", // 黑伤 → 黑魔伤
+    WeaponDes_003: "WeaponDes_103", // 乱莺剑 → 天邈·乱莺
+    WeaponDes_008: "WeaponDes_030", // 痴者残剑 → 痴者醉剑
+    WeaponDes_012: "WeaponDes_014", // 长形黑伤 → 炽刃
+    WeaponDes_022: "WeaponDes_024", // 黑伤双刃 → 绝影
+};
 
 const defaults = {
     enabled: true,
@@ -177,27 +186,37 @@ function installGetTextHook() {
     }
 }
 
-function appendExtraMoveEntries(widget, weaponID, isMain, backpackSubsystem) {
-    if (!config.enabled || !config.showExtraMoveEntries) return;
-    if (!widget || !widget.DynamicEntryBox || !widget.NormalTextClass) return;
-    if (!weaponID || weaponID === "None" || !backpackSubsystem) return;
-
+function resolveEquipKey(weaponID, isMain, backpackSubsystem) {
     let equipKey = "";
     try {
         if (isMain) {
             const d = backpackSubsystem.GetMainWeaponTableData(weaponID);
             if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
             if (d) void d.WeaponUpLevelDatas;
+            if (equipKey && SNAP_SOUL_EQUIP_MAP[equipKey] && backpackSubsystem.MainWeaponInfos) {
+                const info = backpackSubsystem.MainWeaponInfos.Get(weaponID);
+                if (info && info.bAlreadySnapSoul) {
+                    equipKey = SNAP_SOUL_EQUIP_MAP[equipKey];
+                }
+            }
         } else {
             const d = backpackSubsystem.GetShaqiWeaponTableData(weaponID);
             if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
             if (d) void d.ShaChiWeaponUpLevelData;
         }
     } catch (e) {
-        return;
+        return "";
     }
+    return equipKey && equipKey !== "None" ? equipKey : "";
+}
 
-    if (!equipKey || equipKey === "None") return;
+function appendExtraMoveEntries(widget, weaponID, isMain, backpackSubsystem) {
+    if (!config.enabled || !config.showExtraMoveEntries) return;
+    if (!widget || !widget.DynamicEntryBox || !widget.NormalTextClass) return;
+    if (!weaponID || weaponID === "None" || !backpackSubsystem) return;
+
+    const equipKey = resolveEquipKey(weaponID, isMain, backpackSubsystem);
+    if (!equipKey) return;
 
     let entries = null;
     if (config.dynamicLiveRead) {
@@ -245,17 +264,8 @@ function wrapRefreshBasicOnProto(proto, tagName) {
         // Pre-warm live upgrade/skill patches BEFORE native refreshBasic calls GetTextByID
         if (config.enabled && config.dynamicLiveRead && weaponID && weaponID !== "None" && backpackSubsystem) {
             try {
-                let equipKey = "";
-                if (isMain) {
-                    const d = backpackSubsystem.GetMainWeaponTableData(weaponID);
-                    if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
-                    if (d) void d.WeaponUpLevelDatas;
-                } else {
-                    const d = backpackSubsystem.GetShaqiWeaponTableData(weaponID);
-                    if (d && d.EquipDescription) equipKey = String(d.EquipDescription.Key || "");
-                    if (d) void d.ShaChiWeaponUpLevelData;
-                }
-                if (equipKey && equipKey !== "None") {
+                const equipKey = resolveEquipKey(weaponID, isMain, backpackSubsystem);
+                if (equipKey) {
                     LIVE.getLiveWeaponData(equipKey, weaponID, isMain, backpackSubsystem, liveLocPatches, log);
                 }
             } catch (e) {}
