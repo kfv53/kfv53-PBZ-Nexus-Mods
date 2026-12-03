@@ -1,5 +1,8 @@
 # Changelog — PBZDetailedWeaponDesc_Dynamic (Optional Mod-Compatible Edition)
 
+## v1.5.1-Dynamic
+- Added missing Snap-Soul override key `Weapon_Function_112_15` (**炽刃 Lv15 横扫刀劲**), `Weapon_Function_012_25` (**风回云卷**), **红妆鬼斩 Lv25** (`Weapon_Function_017_25`), and **荡寇凶刃 Lv15 / Lv25** (`Weapon_Function_019_15` / `019_25`) — bringing total exact patches to **110 entries**.
+
 ## v1.5.0-Dynamic
 - Fixed Snap-Soul ("脱胎换骨") transformed weapons showing their pre-Snap-Soul bottom move table in both static fallback and live reader: now detects `MainWeaponInfos.Get(weaponID).bAlreadySnapSoul` and switches automatically (**黑伤 → 黑魔伤**, **长形黑伤 → 炽刃**, **黑伤双刃 → 绝影**, **乱莺剑 → 天邈·乱莺**, **痴者残剑 → 痴者醉剑**).
 - Added full 5-language skill & buff multipliers for **炽刃** (`焰波`, `燧断`), **黑魔伤** (`血脉觉醒`, `魔浪滔天`), **天邈·乱莺** (`邈影连莺声`), merged **绝影** base + Shadow/Crow combos, and fixed **长形黑伤 / 炽刃** Lv5 (`旋风斩击`) vs Lv15 (`【刀劲】`) mapping.

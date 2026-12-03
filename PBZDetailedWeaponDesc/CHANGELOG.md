@@ -1,5 +1,9 @@
 # Changelog — PBZDetailedWeaponDesc (Standard Edition)
 
+## v1.5.1
+- Added missing Snap-Soul override key `Weapon_Function_112_15` (**炽刃 Lv15 横扫刀劲** `1/2/3阶【刀劲】：+13%/+20%/+30% DMG, Lv3 +10% Sha-Chi`) and `Weapon_Function_012_25` (**长形黑伤 / 炽刃 Lv25 风回云卷**).
+- Added verified engine multipliers for **红妆鬼斩 Lv25** (`Weapon_Function_017_25`: Giant Blossom & Charged Blink Slash) and **荡寇凶刃 Lv15 / Lv25** (`Weapon_Function_019_15` Blade Waves & `Weapon_Function_019_25` Overcharged Slash), bringing total exact patches to **110 entries**.
+
 ## v1.5.0
 - Fixed Snap-Soul ("脱胎换骨") transformed weapons showing their pre-Snap-Soul bottom move table: now detects `MainWeaponInfos.Get(weaponID).bAlreadySnapSoul` and automatically switches to the true post-Snap-Soul weapon (**黑伤 → 黑魔伤**, **长形黑伤 → 炽刃**, **黑伤双刃 → 绝影**, **乱莺剑 → 天邈·乱莺**, **痴者残剑 → 痴者醉剑**).
 - Added complete engine-verified skill & buff multipliers (all 5 languages) for Snap-Soul transformed weapons: **炽刃** (`焰波`, `燧断` Lv1/2/3 charge & ground fire), **黑魔伤** (`血脉觉醒`, `魔浪滔天`), **天邈·乱莺** (`邈影连莺声` 12-hit finisher), and merged **绝影** base dual-blade combos with its unique Shadow/Crow skills.

@@ -1,5 +1,10 @@
 # Changelog — PBZCenterBars
 
+## v1.0.3 (2026-12-03)
+- **Fixed HP Bar Resetting to Default Position on Game Launch**: When both HP and Sha-Qi centering are enabled, PBZCenterBars now relocates the native child bar groups (`AnimHPBar_1` + `image_hpbg` and `AnimBreakmeterBar` + `image_shachibarbg` + `image_shachibarredglow`) directly instead of transforming parent `WB_PlayerHPBar_82`, eliminating the bottom-left intro animation clash and teleport flash while preserving native HUD fade-in/out.
+- **Fixed Bars Returning to Original Position After Cutscenes**: Added a lightweight live `RenderTransform` & backdrop-opacity drift guard (`250ms` steady / `100ms` fast startup attach + immediate recovery on pause/menu/cutscene exit) so any external animation reset is healed seamlessly without flicker and with zero per-frame loop.
+- **Fixed Legacy Config Override**: Explicit `centerHpBar` / `centerShaQiBar` keys in `PBZCenterBars.txt` now take precedence over legacy `showHpBar` / `showShaQiBar` entries regardless of line order.
+
 ## v1.0.2 (2026-11-29)
 - **Fixed Optional Number Overlay Visibility**: Wrapped centered `UTextBlock` labels in `SizeBox + Overlay` (preventing UE5 `CanvasPanel` zero-size caching) and removed a false `WB_PlayerHPBar_82.IsVisible()` suppression check so optional `Current / Max`, `Percentage`, and `Value + Percent` text displays reliably when enabled.
 

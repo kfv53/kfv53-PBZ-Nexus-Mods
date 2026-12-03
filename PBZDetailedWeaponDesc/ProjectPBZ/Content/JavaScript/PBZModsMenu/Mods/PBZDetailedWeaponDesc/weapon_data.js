@@ -493,6 +493,26 @@ exports.LOC_PATCHES = {
       "ru": " (Сила клинка 1/2/3 ур.: Урон <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>, 3 ур. Ша-Ци <WeaponDes_Num_Green>+10%</>)"
     }
   },
+  "Weapon_Function_112_15": {
+    "kind": "upgrade",
+    "append": {
+      "zh-Hans": "（1/2/3阶<Character_Yellow_Decorator2>【刀劲】</>：伤害 <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>，3阶额外杀气 <WeaponDes_Num_Green>+10%</>）",
+      "zh-Hant": "（1/2/3阶<Character_Yellow_Decorator2>【刀劲】</>：傷害 <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>，3阶額外殺氣 <WeaponDes_Num_Green>+10%</>）",
+      "en": " (Lv1/2/3 Blade Might: DMG <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>, Lv3 Sha-Chi <WeaponDes_Num_Green>+10%</>)",
+      "ko": " (1/2/3단계 도경: 피해 <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>, 3단계 살기 <WeaponDes_Num_Green>+10%</>)",
+      "ru": " (Сила клинка 1/2/3 ур.: Урон <WeaponDes_Num_Green>+13%</>/<WeaponDes_Num_Green>+20%</>/<WeaponDes_Num_Green>+30%</>, 3 ур. Ша-Ци <WeaponDes_Num_Green>+10%</>)"
+    }
+  },
+  "Weapon_Function_012_25": {
+    "kind": "upgrade",
+    "append": {
+      "zh-Hans": "（长形黑伤 <WeaponDes_Num_Green>2</>段：伤害 <WeaponDes_Num_Green>400%</> / 杀气 <WeaponDes_Num_Green>550%</>；炽刃 <WeaponDes_Num_Green>2</>段：伤害 <WeaponDes_Num_Green>116.4%</> / 杀气 <WeaponDes_Num_Green>116.4%</> / 燃烧 <WeaponDes_Num_Green>116.4%</>）",
+      "zh-Hant": "（长形黑傷 <WeaponDes_Num_Green>2</>段：傷害 <WeaponDes_Num_Green>400%</> / 殺氣 <WeaponDes_Num_Green>550%</>；炽刃 <WeaponDes_Num_Green>2</>段：傷害 <WeaponDes_Num_Green>116.4%</> / 殺氣 <WeaponDes_Num_Green>116.4%</> / 燃燒 <WeaponDes_Num_Green>116.4%</>）",
+      "en": " (LongBlade <WeaponDes_Num_Green>2</> hits: DMG <WeaponDes_Num_Green>400%</> / Sha-Chi <WeaponDes_Num_Green>550%</>; ChiRen <WeaponDes_Num_Green>2</> hits: DMG <WeaponDes_Num_Green>116.4%</> / Sha-Chi <WeaponDes_Num_Green>116.4%</> / Ignite <WeaponDes_Num_Green>116.4%</>)",
+      "ko": " (장형 흑상 <WeaponDes_Num_Green>2</>타: 피해 <WeaponDes_Num_Green>400%</> / 살기 <WeaponDes_Num_Green>550%</>; 치인 <WeaponDes_Num_Green>2</>타: 피해 <WeaponDes_Num_Green>116.4%</> / 살기 <WeaponDes_Num_Green>116.4%</> / 연소 <WeaponDes_Num_Green>116.4%</>)",
+      "ru": " (Длинный клинок <WeaponDes_Num_Green>2</> уд.: Урон <WeaponDes_Num_Green>400%</> / Ша-Ци <WeaponDes_Num_Green>550%</>; Алый клинок <WeaponDes_Num_Green>2</> уд.: Урон <WeaponDes_Num_Green>116.4%</> / Ша-Ци <WeaponDes_Num_Green>116.4%</> / Горение <WeaponDes_Num_Green>116.4%</>)"
+    }
+  },
   "Weapon_FunctionDes_005_Skill_2": {
     "kind": "skill",
     "append": {
@@ -623,6 +643,16 @@ exports.LOC_PATCHES = {
       "ru": " (Усил. состояние: Урон и Ша-Ци <WeaponDes_Num_Green>+20%</>)"
     }
   },
+  "Weapon_Function_017_25": {
+    "kind": "upgrade",
+    "append": {
+      "zh-Hans": "（巨型花爆炸：伤害 <WeaponDes_Num_Green>100%</> / 杀气 <WeaponDes_Num_Green>100%</>；蓄力瞬移斩：伤害 <WeaponDes_Num_Green>150%</> / 杀气 <WeaponDes_Num_Green>150%</>）",
+      "zh-Hant": "（巨型花爆炸：傷害 <WeaponDes_Num_Green>100%</> / 殺氣 <WeaponDes_Num_Green>100%</>；蓄力瞬移斬：傷害 <WeaponDes_Num_Green>150%</> / 殺氣 <WeaponDes_Num_Green>150%</>）",
+      "en": " (Giant Blossom: DMG <WeaponDes_Num_Green>100%</> / Sha-Chi <WeaponDes_Num_Green>100%</>; Charged Blink Slash: DMG <WeaponDes_Num_Green>150%</> / Sha-Chi <WeaponDes_Num_Green>150%</>)",
+      "ko": " (거대 석산화 폭발: 피해 <WeaponDes_Num_Green>100%</> / 살기 <WeaponDes_Num_Green>100%</>; 차지 순간참: 피해 <WeaponDes_Num_Green>150%</> / 살기 <WeaponDes_Num_Green>150%</>)",
+      "ru": " (Взрыв огромной лилии: Урон <WeaponDes_Num_Green>100%</> / Ша-Ци <WeaponDes_Num_Green>100%</>; Заряж. рывок: Урон <WeaponDes_Num_Green>150%</> / Ша-Ци <WeaponDes_Num_Green>150%</>)"
+    }
+  },
   "Weapon_FunctionDes_017_Re": {
     "kind": "upgrade",
     "append": {
@@ -671,6 +701,26 @@ exports.LOC_PATCHES = {
       "en": " (Overcharge DMG {&<WeaponDes_Num_Green>+5%</>|<WeaponDes_Num_Green>+10%</>|<WeaponDes_Num_Green>+15%</>}, Max <WeaponDes_Num_Green>+15%</>)",
       "ko": " (적륜참 피해 증가 {&<WeaponDes_Num_Green>+5%</>|<WeaponDes_Num_Green>+10%</>|<WeaponDes_Num_Green>+15%</>}, 최대 <WeaponDes_Num_Green>+15%</>)",
       "ru": " (Урон перегрузки {&<WeaponDes_Num_Green>+5%</>|<WeaponDes_Num_Green>+10%</>|<WeaponDes_Num_Green>+15%</>}, макс. <WeaponDes_Num_Green>+15%</>)"
+    }
+  },
+  "Weapon_Function_019_15": {
+    "kind": "upgrade",
+    "append": {
+      "zh-Hans": "（原地刀波 <WeaponDes_Num_Green>2</>段：伤害 <WeaponDes_Num_Green>174.2%</> / 杀气 <WeaponDes_Num_Green>174.2%</>；突进刀波 <WeaponDes_Num_Green>3</>段：伤害 <WeaponDes_Num_Green>105.8%</> / 杀气 <WeaponDes_Num_Green>105.8%</>）",
+      "zh-Hant": "（原地刀波 <WeaponDes_Num_Green>2</>段：傷害 <WeaponDes_Num_Green>174.2%</> / 殺氣 <WeaponDes_Num_Green>174.2%</>；突進刀波 <WeaponDes_Num_Green>3</>段：傷害 <WeaponDes_Num_Green>105.8%</> / 殺氣 <WeaponDes_Num_Green>105.8%</>）",
+      "en": " (Stand Wave <WeaponDes_Num_Green>2</> hits: DMG <WeaponDes_Num_Green>174.2%</> / Sha-Chi <WeaponDes_Num_Green>174.2%</>; Dash Wave <WeaponDes_Num_Green>3</> hits: DMG <WeaponDes_Num_Green>105.8%</> / Sha-Chi <WeaponDes_Num_Green>105.8%</>)",
+      "ko": " (제자리 도파 <WeaponDes_Num_Green>2</>타: 피해 <WeaponDes_Num_Green>174.2%</> / 살기 <WeaponDes_Num_Green>174.2%</>; 돌진 도파 <WeaponDes_Num_Green>3</>타: 피해 <WeaponDes_Num_Green>105.8%</> / 살기 <WeaponDes_Num_Green>105.8%</>)",
+      "ru": " (Волна на месте <WeaponDes_Num_Green>2</> уд.: Урон <WeaponDes_Num_Green>174.2%</> / Ша-Ци <WeaponDes_Num_Green>174.2%</>; В рывке <WeaponDes_Num_Green>3</> уд.: Урон <WeaponDes_Num_Green>105.8%</> / Ша-Ци <WeaponDes_Num_Green>105.8%</>)"
+    }
+  },
+  "Weapon_Function_019_25": {
+    "kind": "upgrade",
+    "append": {
+      "zh-Hans": "（过载斩击：伤害 <WeaponDes_Num_Green>175.5%</> / 杀气 <WeaponDes_Num_Green>175.5%</> / 削韧 <WeaponDes_Num_Green>300</>）",
+      "zh-Hant": "（過載斬擊：傷害 <WeaponDes_Num_Green>175.5%</> / 殺氣 <WeaponDes_Num_Green>175.5%</> / 削韌 <WeaponDes_Num_Green>300</>）",
+      "en": " (Overcharged Slash: DMG <WeaponDes_Num_Green>175.5%</> / Sha-Chi <WeaponDes_Num_Green>175.5%</> / Poise <WeaponDes_Num_Green>300</>)",
+      "ko": " (과부하 참격: 피해 <WeaponDes_Num_Green>175.5%</> / 살기 <WeaponDes_Num_Green>175.5%</> / 강인도 <WeaponDes_Num_Green>300</>)",
+      "ru": " (Перегруженный удар: Урон <WeaponDes_Num_Green>175.5%</> / Ша-Ци <WeaponDes_Num_Green>175.5%</> / Стойк. <WeaponDes_Num_Green>300</>)"
     }
   },
   "Weapon_Function_022_5": {
