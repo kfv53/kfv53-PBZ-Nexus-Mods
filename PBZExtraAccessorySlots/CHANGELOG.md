@@ -2,7 +2,7 @@
 
 - **模组名称**：Extra Accessory Slots（额外饰品栏位）
 - **Mod ID**：`PBZExtraAccessorySlots`
-- **当前正式版本**：`v1.4.1`
+- **当前正式版本**：`v1.4.3`
 - **适用游戏**：《影之刃零》（Phantom Blade Zero）
 - **前置依赖**：`PBZ Mods Menu`（原生 JS 模组加载器与游戏内配置菜单）
 - **工作区源码路径**：`E:\PBZ Mod WorkSpace\PBZExtraAccessorySlots\ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZExtraAccessorySlots\main.js`
@@ -33,7 +33,19 @@
 
 ## 二、版本更新记录（Changelog）
 
-### `v1.4.1`（当前发布版 — 2026-11-29）
+### `v1.4.3`（当前发布版 — 2026-12-05）
+- **[修复]** 彻底修复 `BP_FirstInitWidget` / `ButtonGroup` 初始化时序 Bug（同时解决**“额外栏位装不上饰品 / 选不中”**、**“多个额外格同时高亮选中”**以及之前部分二周目玩家无法点击额外栏位的问题）：
+  1. 轮询仅在 `WB_Character_V4.ButtonGroup` 就绪后再初始化额外槽位，并在 `initButtonDelegate` 与 `ensureExtraSlotWidgets` 中自动检测新 `ButtonGroup` 实例，确保所有额外按钮 100% 补注册进 `ButtonGroup`；
+  2. 新增模块级 UObject 路径映射表（`extraButtonPathToSlot`）并 Hook `ClickAccessory` / `quitSecond` 记录点击槽位索引，彻底免疫 Puerts 包装对象重建导致的自定义属性丢失（`__pbzAccessorySlotIndex === undefined`）。
+- **[修复]** 修复总栏位超过 9 格出现滚动条时**手柄/键盘方向键下不去**的问题：将 `ScrollBox` 的 `ScrollWhenFocusChanges` 切换为 `InstantScroll`、`NavigationDestination` 与 `ScrollWidgetIntoView` 切换为 `Center` 并设置 `NavigationScrollPadding=48`，让下一行始终提前露出视口不被裁切阻断焦点。
+
+### `v1.4.2`（2026-12-03）
+- **[修复/兼容]** 全面增强「解除同类饰品最多 3 个限制（`uncapSameType`）」的通用性，彻底兼容**未来游戏更新新增饰品**及**第三方 Mod 新增饰品**（如红妆鬼斩重做 Mod 的辅助饰品 `AC_WeiYouQi / 未有期`）：
+  1. 在原版 1–6 格穿戴被 C++ `AssembleAccessory` 同类 3 个上限拦截时，若开启了 `uncapSameType`，自动无缝回退到直装管线并正确挂载/清理 GE，不再出现“额外格能装、原版格装不进去”的问题；
+  2. 全局 Patch `UIHelper.getEquippedAccessoryCountByType`：开启 `uncapSameType` 时直接返回 `0`，确保任何界面、后续更新或第三方 Mod 的同类计数检查都自动放行；
+  3. 修复纯脚本驱动的第三方饰品（`AccessoryLevelDatas.Num() == 0`，如 `AC_WeiYouQi`）在回退读取时触发 `Error: invalid index` 日志报错的问题。
+
+### `v1.4.1`（2026-11-29）
 - **[调整]** 响应社区玩家需求，将 `extraSlots` 可调上限从 `12` 扩展至 **`60`**（最高总计 `66` 格，配合 `v1.4.0` 纵向滚动条平滑浏览，且按需创建槽位控件，未调大时不增加任何额外开销）。
 
 ### `v1.4.0`（2026-11-29）

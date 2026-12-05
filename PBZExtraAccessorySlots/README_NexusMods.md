@@ -74,6 +74,16 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [/list]
 
 [line]
+[size=4][b]Changelog[/b][/size]
+[list]
+[*][b]v1.4.3[/b] — Fixed a ButtonGroup initialization timing bug where extra slots created before BP_FirstInitWidget could not be selected/equipped and caused multiple extra slots to stay highlighted simultaneously; added a Puerts-wrapper-safe UObject path map + ClickAccessory slot tracking; fixed gamepad/keyboard D-pad Down navigation getting stuck inside the ScrollBox when > 9 slots are active.
+[*][b]v1.4.2[/b] — Universal compatibility for [b]Uncap same-type accessory limit[/b] across vanilla slots (1–6), extra slots (7–66), future game updates, and third-party mod accessories (e.g. Scarlet Wraithblade's WeiYouQi); added vanilla-slot direct-equip fallback, global UIHelper same-type count hook, and empty AccessoryLevelDatas safety guard.
+[*][b]v1.4.1[/b] — Increased maximum configurable extra accessory slots from 12 to [b]60[/b] (up to 66 total slots), with on-demand widget pooling so fewer slots incur zero extra overhead.
+[*][b]v1.4.0[/b] — Added an automatic vertical ScrollBox (> 9 total slots) with a slim scrollbar, keeping 95x95 icon sizes and row spacing intact, with full mouse wheel, drag, and keyboard/gamepad auto-scroll support.
+[*][b]v1.3.1[/b] — Initial public release: progression-friendly extra slots, native 3-column UniformGridPanel integration, full GAS GameplayEffect support (including refinement and NG+ bonuses), safe auto-unequip, and independent loadout persistence.
+[/list]
+
+[line]
 [size=5][b]额外饰品栏位（中文说明）[/b][/size]
 
 [quote][b]为《影之刃零》在原版 6 个饰品栏位之后追加 0–60 个额外已解锁栏位——完全保留原版解锁进度，不破坏流程体验。[/b][/quote]
@@ -133,5 +143,15 @@ When [b]ON[/b], removes the vanilla restriction limiting you to at most 3 equipp
 [list=1]
 [*]卸载前先在游戏内打开 [b]Mods Menu -> 额外饰品栏位[/b]，将[b]额外饰品栏位数量[/b]调为 [b]0[/b]（或关闭[b]启用本模组[/b]），让额外槽位里的饰品自动安全卸回背包。
 [*]退出游戏，删除 [b]...\PBZ\ProjectPBZ\Content\JavaScript\PBZModsMenu\Mods\PBZExtraAccessorySlots[/b] 文件夹即可。
+[/list]
+
+[line]
+[size=4][b]版本更新说明[/b][/size]
+[list]
+[*][b]v1.4.3[/b] — 彻底修复 ButtonGroup 初始化时序导致的“额外栏位无法选中/装不上饰品”及“多个额外格同时高亮选中”问题；改用模块级 UObject 路径映射 + ClickAccessory 槽位记录，避免 Puerts 包装对象重建丢失属性；修复超过 9 格出现滚动条时手柄/键盘方向键无法向下滚动的问题。
+[*][b]v1.4.2[/b] — 全面强化「解除同类饰品最多 3 个限制」的通用兼容性：原版 1–6 格与额外 7–66 格、未来官方更新饰品以及第三方 Mod 新增饰品（如红妆鬼斩重做 Mod 的辅助饰品「未有期」）均可正常突破同类 3 个上限；新增原版槽位 C++ 拦截自动回退直装、全局 UIHelper 同类计数接管，以及空 AccessoryLevelDatas 安全保护。
+[*][b]v1.4.1[/b] — 响应玩家需求，将额外饰品栏位可调上限从 12 扩展至 [b]60[/b]（最高总计 66 格）；控件按需创建并复用，使用较少栏位时零额外性能开销。
+[*][b]v1.4.0[/b] — 总饰品栏位超过 9 格（超过 3 行）时自动启用固定 3 行视口的纵向滚动条，保持 95×95 原版图标尺寸与行间距不变、绝不挤压变形，支持滚轮、拖拽及键鼠/手柄焦点自动滚动。
+[*][b]v1.3.1[/b] — 首个公开发布版：保留原版 1–6 格解锁进度的追加式饰品栏、原生 3 列网格无缝融合、完整 GAS 属性/高周目效果挂载、调小栏位自动安全卸下及独立存档持久化。
 [/list]
 ```

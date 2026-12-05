@@ -13,7 +13,7 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZExtraAccessorySlots";
-const VERSION = "1.4.1";
+const VERSION = "1.4.3";
 const VANILLA_SLOTS = 6;
 const MAX_EXTRA_SLOTS = 60;
 const SLOTS_PER_ROW = 3;
@@ -44,6 +44,8 @@ let flushedCount = 0;
 
 let v4ProtoPatched = false;
 let origMethods = null;
+let uiHelperPatched = false;
+let origGetEquippedCountByType = null;
 const activeV4Widgets = new Set();
 let lastRestoredBp = null;
 let lastAppliedAsc = null;
@@ -52,6 +54,17 @@ let accDataLogged = false;
 
 // Track manually applied GAS handles per extra slot index: Map<slotIndex, { accId, asc, geHandles: [], gaHandles: [] }>
 const appliedExtraHandles = new Map();
+// Module-level UObject path -> extra slot index map (survives Puerts JS wrapper recreation)
+const extraButtonPathToSlot = new Map();
+
+function safeObjPath(obj) {
+    if (!isAlive(obj)) return "";
+    try {
+        return String(UE.KismetSystemLibrary.GetPathName(obj));
+    } catch (_) {
+        return "";
+    }
+}
 
 // ============================================================================
 // Utilities
@@ -418,7 +431,7 @@ function applyAccessoryEffectsDirectly(bp, accId, index) {
             accDataLogged = true;
             logStructPreview("GetAccessoryData(" + accId + ")", accData);
         }
-        if (geEntries.length === 0 && accData && accData.AccessoryLevelDatas && typeof accData.AccessoryLevelDatas.Num === "function") {
+        if (geEntries.length === 0 && accData && accData.AccessoryLevelDatas && typeof accData.AccessoryLevelDatas.Num === "function" && accData.AccessoryLevelDatas.Num() > 0) {
             const lvIdx = Math.max(0, Math.min(currentLevel, accData.AccessoryLevelDatas.Num() - 1));
             const lvData = accData.AccessoryLevelDatas.Get(lvIdx);
             if (lvData && lvData.GEData) {
@@ -822,7 +835,39 @@ function clearExtraSlotDelegates(v4) {
     }
 }
 
+function ensureExtraButtonsInGroup(v4) {
+    if (!isAlive(v4) || !isAlive(v4.ButtonGroup) || typeof v4.ButtonGroup.AddWidget !== "function") return;
+    if (v4.__pbzRegisteredButtonGroup !== v4.ButtonGroup) {
+        v4.__pbzRegisteredButtonGroup = v4.ButtonGroup;
+        v4.__pbzRegisteredBtnPaths = new Set();
+    }
+    const regSet = v4.__pbzRegisteredBtnPaths;
+    const extras = getExtraButtons(v4);
+    let added = 0;
+    for (let i = 0; i < extras.length; i++) {
+        const btn = extras[i];
+        if (!isAlive(btn)) continue;
+        const p = safeObjPath(btn);
+        if (p) {
+            extraButtonPathToSlot.set(p, VANILLA_SLOTS + i);
+            if (regSet.has(p)) continue;
+            regSet.add(p);
+        }
+        try {
+            if (typeof btn.SetIsFocusable === "function") btn.SetIsFocusable(true);
+            v4.ButtonGroup.AddWidget(btn);
+            added++;
+        } catch (e) {
+            log("ensureExtraButtonsInGroup AddWidget error: " + String(e));
+        }
+    }
+    if (added > 0) {
+        log("Registered " + added + " extra accessory button(s) into WB_Character_V4.ButtonGroup.");
+    }
+}
+
 function bindExtraSlotDelegates(v4) {
+    ensureExtraButtonsInGroup(v4);
     for (const btn of getExtraButtons(v4)) {
         if (!isAlive(btn)) continue;
         try {
@@ -943,11 +988,20 @@ function ensureAccessoryScrollWrapper(v4, host) {
             scrollBox.SetIsFocusable(false);
         }
         if (UE.EScrollWhenFocusChanges) {
+            const mode = UE.EScrollWhenFocusChanges.InstantScroll !== undefined
+                ? UE.EScrollWhenFocusChanges.InstantScroll
+                : UE.EScrollWhenFocusChanges.AnimatedScroll;
             if (typeof scrollBox.SetScrollWhenFocusChanges === "function") {
-                scrollBox.SetScrollWhenFocusChanges(UE.EScrollWhenFocusChanges.AnimatedScroll);
+                scrollBox.SetScrollWhenFocusChanges(mode);
             } else {
-                scrollBox.ScrollWhenFocusChanges = UE.EScrollWhenFocusChanges.AnimatedScroll;
+                scrollBox.ScrollWhenFocusChanges = mode;
             }
+        }
+        if (UE.EDescendantScrollDestination && UE.EDescendantScrollDestination.Center !== undefined) {
+            try { scrollBox.NavigationDestination = UE.EDescendantScrollDestination.Center; } catch (_) {}
+        }
+        if (typeof scrollBox.SetNavigationScrollPadding === "function") {
+            try { scrollBox.SetNavigationScrollPadding(48); } catch (_) {}
         }
         if (typeof scrollBox.SetConsumeMouseWheel === "function" && UE.EConsumeMouseWheel) {
             scrollBox.SetConsumeMouseWheel(UE.EConsumeMouseWheel.WhenScrollingPossible);
@@ -1128,6 +1182,11 @@ function ensureExtraSlotWidgets(v4) {
             const btn = UE.WidgetBlueprintLibrary.Create(v4, host.buttonClass, owner);
             if (!isAlive(btn)) break;
             btn.__pbzAccessorySlotIndex = slotIndex;
+            const btnPath = safeObjPath(btn);
+            if (btnPath) extraButtonPathToSlot.set(btnPath, slotIndex);
+            try {
+                if (typeof btn.SetIsFocusable === "function") btn.SetIsFocusable(true);
+            } catch (_) {}
 
             let visualChild = btn;
             if (host.wrappedInSizeBox) {
@@ -1235,6 +1294,7 @@ function ensureExtraSlotWidgets(v4) {
         } catch (_) {}
     }
 
+    ensureExtraButtonsInGroup(v4);
     syncAccessoryScrollState(v4, host, desiredExtra);
     wireGridNavigation(v4);
 }
@@ -1289,6 +1349,8 @@ function patchCharacterV4Prototype(v4Instance) {
         getAccessoryIndexFromButton: proto.getAccessoryIndexFromButton,
         InitAccessory: proto.InitAccessory,
         OnSelectedAccessory: proto.OnSelectedAccessory,
+        ClickAccessory: proto.ClickAccessory,
+        quitSecond: proto.quitSecond,
         ReplaceAccessory: proto.ReplaceAccessory,
         RemoveItem: proto.RemoveItem,
         initButtonDelegate: proto.initButtonDelegate,
@@ -1296,12 +1358,21 @@ function patchCharacterV4Prototype(v4Instance) {
     };
 
     proto.getAccessoryIndexFromButton = function (button) {
-        if (button && typeof button.__pbzAccessorySlotIndex === "number") {
+        if (!isAlive(button)) return -1;
+        if (typeof button.__pbzAccessorySlotIndex === "number") {
             return button.__pbzAccessorySlotIndex;
+        }
+        const p = safeObjPath(button);
+        if (p && extraButtonPathToSlot.has(p)) {
+            return extraButtonPathToSlot.get(p);
         }
         const extras = getExtraButtons(this);
         for (let i = 0; i < extras.length; i++) {
             if (button === extras[i]) return VANILLA_SLOTS + i;
+            if (p && isAlive(extras[i]) && safeObjPath(extras[i]) === p) {
+                extraButtonPathToSlot.set(p, VANILLA_SLOTS + i);
+                return VANILLA_SLOTS + i;
+            }
         }
         return origMethods.getAccessoryIndexFromButton.call(this, button);
     };
@@ -1319,15 +1390,31 @@ function patchCharacterV4Prototype(v4Instance) {
     };
 
     proto.OnSelectedAccessory = function (Button, bIsSelected) {
-        if (bIsSelected && isAlive(Button) && isAlive(this.__pbzScrollBox) && effectiveTotalSlots() > SCROLL_THRESHOLD_TOTAL_SLOTS) {
-            try {
-                if (typeof this.__pbzScrollBox.ScrollWidgetIntoView === "function") {
-                    const dest = UE.EDescendantScrollDestination ? UE.EDescendantScrollDestination.IntoView : 0;
-                    this.__pbzScrollBox.ScrollWidgetIntoView(Button, true, dest, 12);
-                }
-            } catch (_) {}
+        if (bIsSelected && isAlive(Button) && !this.IsSecondStep() && isAlive(this.__pbzScrollBox) && effectiveTotalSlots() > SCROLL_THRESHOLD_TOTAL_SLOTS) {
+            const slotIdx = this.getAccessoryIndexFromButton(Button);
+            if (slotIdx >= 0) {
+                try {
+                    if (typeof this.__pbzScrollBox.ScrollWidgetIntoView === "function") {
+                        const dest = (UE.EDescendantScrollDestination && UE.EDescendantScrollDestination.Center !== undefined)
+                            ? UE.EDescendantScrollDestination.Center
+                            : (UE.EDescendantScrollDestination ? UE.EDescendantScrollDestination.IntoView : 0);
+                        this.__pbzScrollBox.ScrollWidgetIntoView(Button, false, dest, 24);
+                    }
+                } catch (_) {}
+            }
         }
         return origMethods.OnSelectedAccessory.call(this, Button, bIsSelected);
+    };
+
+    proto.ClickAccessory = function (Button) {
+        const idx = this.getAccessoryIndexFromButton(Button);
+        this.__pbzClickedAccessoryIndex = idx;
+        return origMethods.ClickAccessory.call(this, Button);
+    };
+
+    proto.quitSecond = function (deferEnterPanel) {
+        this.__pbzClickedAccessoryIndex = -1;
+        return origMethods.quitSecond.call(this, deferEnterPanel);
     };
 
     proto.ReplaceAccessory = function () {
@@ -1350,8 +1437,12 @@ function patchCharacterV4Prototype(v4Instance) {
         const backPackSubsystem = getBackPackSubsystem(this);
         if (!isAlive(backPackSubsystem)) return;
 
-        const accessoryButton = this.ButtonGroup.GetSelectedButtonBase();
-        const index = this.getAccessoryIndexFromButton(accessoryButton);
+        const accessoryButton = this.ButtonGroup ? this.ButtonGroup.GetSelectedButtonBase() : null;
+        let index = this.getAccessoryIndexFromButton(accessoryButton);
+        // Fallback to the exact slot clicked in ClickAccessory (guards against ButtonGroup/Puerts wrapper edge cases)
+        if (index < 0 && typeof this.__pbzClickedAccessoryIndex === "number" && this.__pbzClickedAccessoryIndex >= 0) {
+            index = this.__pbzClickedAccessoryIndex;
+        }
         if (index < 0) return;
 
         if (!config.uncapSameType) {
@@ -1378,10 +1469,25 @@ function patchCharacterV4Prototype(v4Instance) {
         }
 
         // Vanilla slot (0..5)
+        // Clean up any prior direct-GAS handles on this vanilla slot before native swap
+        clearAppliedExtraSlotEffects(index);
         backPackSubsystem.AssembleAccessory(newAccessory, index);
-        const equippedAccessory = backPackSubsystem.AssemblyAccessory.IsValidIndex(index)
+        let equippedAccessory = backPackSubsystem.AssemblyAccessory.IsValidIndex(index)
             ? backPackSubsystem.AssemblyAccessory.Get(index).toString()
             : "";
+
+        // If C++ AssembleAccessory rejected the equip solely due to the hardcoded 3-same-type cap
+        // (including future game updates or mod-added accessories like AC_WeiYouQi), fall back to direct equip when uncapSameType is ON.
+        if (equippedAccessory != newAccessory && config.enabled && config.uncapSameType) {
+            log("Vanilla slot #" + index + " rejected " + newAccessory + " by C++ AssembleAccessory while uncapSameType=ON; falling back to direct equip.");
+            const ok = equipIntoExtraSlot(backPackSubsystem, newAccessory, index, true);
+            if (ok) {
+                equippedAccessory = newAccessory;
+                this.InitAccessory(backPackSubsystem);
+            }
+            flushLog();
+        }
+
         if (equippedAccessory == newAccessory) {
             this.playAccessoryEquipPresentation();
         }
@@ -1392,7 +1498,7 @@ function patchCharacterV4Prototype(v4Instance) {
         if (!this.IsSecondStep() && this.ButtonGroup) {
             const selected = this.ButtonGroup.GetSelectedButtonBase();
             const idx = this.getAccessoryIndexFromButton(selected);
-            if (idx >= VANILLA_SLOTS) {
+            if (idx >= VANILLA_SLOTS || (idx >= 0 && appliedExtraHandles.has(idx))) {
                 const UIHelper = getUIHelper();
                 if (UIHelper && UIHelper.isInCombat(this)) {
                     this.pushTips("UI_Character_67");
@@ -1406,7 +1512,7 @@ function patchCharacterV4Prototype(v4Instance) {
                 if (isAlive(bp) && bp.AssemblyAccessory && bp.AssemblyAccessory.IsValidIndex(idx)) {
                     const item = String(bp.AssemblyAccessory.Get(idx));
                     if (!isEmptyItemId(item)) {
-                        if (takeOffExtraSlot(bp, idx, false)) {
+                        if (takeOffExtraSlot(bp, idx, idx < VANILLA_SLOTS)) {
                             this.playRemoveItemSound();
                             this.InitAccessory(bp);
                             this.OnSelectedAccessory(selected, true);
@@ -1436,6 +1542,31 @@ function patchCharacterV4Prototype(v4Instance) {
     return true;
 }
 
+function patchUIHelperSameTypeCheck() {
+    if (uiHelperPatched) return;
+    const UIHelper = getUIHelper();
+    if (!UIHelper || typeof UIHelper.getEquippedAccessoryCountByType !== "function") return;
+    origGetEquippedCountByType = UIHelper.getEquippedAccessoryCountByType;
+    UIHelper.getEquippedAccessoryCountByType = function (backPackSubsystem, AccessoryType, excludeSlotIndex) {
+        if (config.enabled && config.uncapSameType) {
+            return 0;
+        }
+        return origGetEquippedCountByType.call(this, backPackSubsystem, AccessoryType, excludeSlotIndex);
+    };
+    uiHelperPatched = true;
+    log("Patched UIHelper.getEquippedAccessoryCountByType for global same-type uncap compatibility.");
+}
+
+function unpatchUIHelperSameTypeCheck() {
+    if (!uiHelperPatched || !origGetEquippedCountByType) return;
+    const UIHelper = getUIHelper();
+    if (UIHelper) {
+        UIHelper.getEquippedAccessoryCountByType = origGetEquippedCountByType;
+    }
+    uiHelperPatched = false;
+    origGetEquippedCountByType = null;
+}
+
 function unpatchCharacterV4Prototype() {
     if (!v4ProtoPatched || !origMethods) return;
     for (const v4 of activeV4Widgets) {
@@ -1445,6 +1576,8 @@ function unpatchCharacterV4Prototype() {
             proto.getAccessoryIndexFromButton = origMethods.getAccessoryIndexFromButton;
             proto.InitAccessory = origMethods.InitAccessory;
             proto.OnSelectedAccessory = origMethods.OnSelectedAccessory;
+            proto.ClickAccessory = origMethods.ClickAccessory;
+            proto.quitSecond = origMethods.quitSecond;
             proto.ReplaceAccessory = origMethods.ReplaceAccessory;
             proto.RemoveItem = origMethods.RemoveItem;
             proto.initButtonDelegate = origMethods.initButtonDelegate;
@@ -1525,7 +1658,11 @@ function pollForCharacterWidget() {
                 const newlyPatched = !v4ProtoPatched && patchCharacterV4Prototype(w);
                 const newlyTracked = !activeV4Widgets.has(w);
                 activeV4Widgets.add(w);
-                if (newlyPatched || newlyTracked) {
+                // Only initialize extra slots once BP_FirstInitWidget has created w.ButtonGroup
+                // (avoids creating orphan buttons before ButtonGroup exists, which broke selection & equip).
+                const groupReady = isAlive(w.ButtonGroup);
+                const needsGroupSync = groupReady && w.__pbzRegisteredButtonGroup !== w.ButtonGroup;
+                if (groupReady && (newlyPatched || newlyTracked || needsGroupSync)) {
                     const bp = getBackPackSubsystem(w);
                     if (isAlive(bp)) {
                         w.InitAccessory(bp);
@@ -1655,6 +1792,7 @@ function stop() {
         clearAppliedExtraSlotEffects(idx);
     }
     unpatchCharacterV4Prototype();
+    unpatchUIHelperSameTypeCheck();
     activeV4Widgets.clear();
     flushLog();
     exports.ready = false;
@@ -1666,6 +1804,7 @@ exports.ready = false;
 try {
     log("=== " + MOD_ID + " " + VERSION + " starting ===");
     readSettings(false);
+    patchUIHelperSameTypeCheck();
     registerMenu();
     pollForCharacterWidget();
     pollTimer = setInterval(pollForCharacterWidget, 500);

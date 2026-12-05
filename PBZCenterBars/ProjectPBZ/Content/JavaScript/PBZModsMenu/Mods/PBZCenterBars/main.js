@@ -1,7 +1,7 @@
 "use strict";
 
 // ============================================================================
-// PBZCenterBars v1.0.3 (100% Native Widget Relocation — Zero Redraw, Zero FPS Cost)
+// PBZCenterBars v1.0.4 (100% Native Widget Relocation — Zero Redraw, Zero FPS Cost)
 // Pure PBZModsMenu JS Mod (Zero UE4SS) for Phantom Blade Zero (影之刃零)
 //
 // Architecture:
@@ -20,7 +20,7 @@ const UE = require("ue");
 const puerts = require("puerts");
 
 const MOD_ID = "PBZCenterBars";
-const VERSION = "1.0.3";
+const VERSION = "1.0.4";
 const SETTINGS_FILE = "PBZCenterBars.txt";
 const LOG_FILE = "PBZCenterBars.log";
 
@@ -34,8 +34,9 @@ const COLOR_TEXT_BROKEN = { R: 1.00, G: 0.34, B: 0.30, A: 1.00 };
 const defaults = {
     enabled: true,
     centerShaQiBar: true,      // Move native Sha-Qi bar to bottom-center
-    centerHpBar: false,        // Also move native HP bar to bottom-center (moves full native unit)
+    centerHpBar: false,        // Also move native HP bar to bottom-center (moves both native bar groups)
     hideSplitShadow: true,     // Hide shared dark left-cap/shadow (image_overallbg) when relocated
+    alwaysShowHud: false,      // Keep playerhud visible out of combat (still hides cleanly in cutscenes/menus)
     textMode: "none",          // "none" (default) | "value" | "percent" | "both"
     barScale: 1.15,            // 0.70 .. 1.60 native widget scale
     offsetX: 0,                // px from screen horizontal center
@@ -117,6 +118,7 @@ let lastBrokenVisual = null;
 let diagLoggedPath = "";
 let textShownLogged = false;
 let driftFixCount = 0;
+let hudForcedVisible = false;
 
 // ============================================================================
 // Utilities & Logging
@@ -426,6 +428,7 @@ function bindPawnListeners(pawn) {
     log("Bound GAS listeners: Shachi=" + Math.round(stateShachi) + "/" + Math.round(stateShachiMax) +
         ", HP=" + Math.round(stateHp) + "/" + Math.round(stateHpMax));
     flushLog();
+    keepPlayerHudVisibleIfEnabled();
     updateTextOnly();
 }
 
@@ -828,6 +831,9 @@ function discoverNativeHud(worldCtx) {
     };
 
     ensureTextOverlays(hudLayout);
+    // Re-sync with PBZModsMenu in case PBZModsMenu initialized after this mod at startup
+    syncFromModsMenu();
+    readSettings();
 
     if (diagLoggedPath !== hudPath) {
         diagLoggedPath = hudPath;
@@ -853,7 +859,10 @@ function captureOriginalBaseline(pc) {
     const sqRect = getWidgetViewportRect(pc, hudRef.animSq);
     const hpRect = getWidgetViewportRect(pc, hudRef.animHp);
 
-    if (!wRect || !sqRect) return false;
+    // Require BOTH animSq and animHp to have valid laid-out geometry before locking baseline
+    // (avoids falling back hpX to wRect.x on the first frame after loading a save).
+    if (!wRect || !sqRect || !hpRect) return false;
+    if (sqRect.w < 4 || hpRect.w < 4) return false;
 
     // Subtract any live parent WB_PlayerHPBar_82 slide-in animation translation so baseline is exact
     let parentTx = 0;
@@ -872,9 +881,9 @@ function captureOriginalBaseline(pc) {
         sqX: sqRect.x - parentTx,
         sqY: sqRect.y - parentTy,
         sqH: sqRect.h > 4 ? sqRect.h : 12,
-        hpX: hpRect ? (hpRect.x - parentTx) : (wRect.x - parentTx),
-        hpY: hpRect ? (hpRect.y - parentTy) : (wRect.y - parentTy),
-        hpH: hpRect && hpRect.h > 4 ? hpRect.h : 16,
+        hpX: hpRect.x - parentTx,
+        hpY: hpRect.y - parentTy,
+        hpH: hpRect.h > 4 ? hpRect.h : 16,
     };
 
     log("Captured native baseline: sq=(" + Math.round(origBaseline.sqX) + "," + Math.round(origBaseline.sqY) +
@@ -1022,6 +1031,88 @@ function reapplyExpectedTransforms() {
     applyAuxVisibility();
 }
 
+function isPlayerInCombat() {
+    try {
+        const TH = getTsHelper();
+        if (TH && typeof TH.isInCombat === "function" && isAlive(cachedPawn)) {
+            return !!TH.isInCombat(cachedPawn);
+        }
+    } catch (_) {}
+    try {
+        if (isAlive(cachedPawn)) {
+            const asc = UE.AbilitySystemBlueprintLibrary.GetAbilitySystemComponent(cachedPawn);
+            if (isAlive(asc)) {
+                return !!asc.HasMatchingGameplayTag(constructTag("CharacterState.InCombat"));
+            }
+        }
+    } catch (_) {}
+    return false;
+}
+
+function restoreAutoHideIfNeeded() {
+    if (!hudForcedVisible) return;
+    // Wait until the player has actually closed the Mods Menu / unpaused before firing native hide
+    if (stateMenuOpen || statePaused || stateUiSuppressed) return;
+    if (!hudRef || !isAlive(hudRef.hudLayout)) return;
+    hudForcedVisible = false;
+    if (isPlayerInCombat()) return;
+    try {
+        const layout = hudRef.hudLayout;
+        // First try native "Need To Show" -> "Force To Hide" so BP's internal hidden flag stays in sync;
+        // also trigger hudhide animation directly if playerhud is still visible.
+        if (typeof layout["Need To Show"] === "function") {
+            try { layout["Need To Show"](); } catch (_) {}
+        }
+        if (typeof layout["Force To Hide"] === "function") {
+            try { layout["Force To Hide"](); } catch (_) {}
+        }
+        if (layout.hudhide && typeof layout.PlayAnimation === "function") {
+            try { layout.PlayAnimation(layout.hudhide, 0, 1, 0, 1.0); } catch (_) {}
+        } else if (isAlive(layout.playerhud)) {
+            try { layout.playerhud.SetRenderOpacity(0); } catch (_) {}
+        }
+    } catch (_) {}
+}
+
+function keepPlayerHudVisibleIfEnabled() {
+    if (!config.enabled || !config.alwaysShowHud) {
+        restoreAutoHideIfNeeded();
+        return;
+    }
+    if (stateUiSuppressed || stateMenuOpen || statePaused || stateDead) return;
+    if (!hudRef || !isAlive(hudRef.hudLayout)) return;
+    try {
+        const layout = hudRef.hudLayout;
+        if (layout.hudhide && typeof layout.IsAnimationPlaying === "function" && layout.IsAnimationPlaying(layout.hudhide)) {
+            if (typeof layout.StopAnimation === "function") {
+                layout.StopAnimation(layout.hudhide);
+                hudForcedVisible = true;
+            }
+        }
+        const group = layout.playerhud;
+        if (isAlive(group)) {
+            if (typeof group.GetRenderOpacity === "function" && group.GetRenderOpacity() < 0.99) {
+                group.SetRenderOpacity(1.0);
+                hudForcedVisible = true;
+            }
+            if (typeof group.IsVisible === "function" && !group.IsVisible()) {
+                group.SetVisibility(UE.ESlateVisibility.SelfHitTestInvisible);
+                hudForcedVisible = true;
+            }
+        }
+        if (isAlive(hudRef.playerHpWidget)) {
+            if (typeof hudRef.playerHpWidget.GetRenderOpacity === "function" && hudRef.playerHpWidget.GetRenderOpacity() < 0.99) {
+                hudRef.playerHpWidget.SetRenderOpacity(1.0);
+                hudForcedVisible = true;
+            }
+            if (typeof hudRef.playerHpWidget.IsVisible === "function" && !hudRef.playerHpWidget.IsVisible()) {
+                hudRef.playerHpWidget.SetVisibility(UE.ESlateVisibility.SelfHitTestInvisible);
+                hudForcedVisible = true;
+            }
+        }
+    } catch (_) {}
+}
+
 function applyRelocationAndText() {
     if (!hudRef || !isAlive(hudRef.playerHpWidget) || !isAlive(cachedPC)) return;
 
@@ -1030,6 +1121,7 @@ function applyRelocationAndText() {
         expectedTransforms = [];
         hideTextOverlays();
         lastTransformKey = "disabled";
+        keepPlayerHudVisibleIfEnabled();
         return;
     }
 
@@ -1146,6 +1238,7 @@ function applyRelocationAndText() {
         }
     }
 
+    keepPlayerHudVisibleIfEnabled();
     updateTextOnly();
 }
 
@@ -1282,51 +1375,104 @@ function parseNum(v, lo, hi, fallback) {
 }
 
 function applySetting(key, rawValue) {
+    let changed = false;
+    const setField = (field, nextVal) => {
+        if (config[field] !== nextVal) {
+            config[field] = nextVal;
+            changed = true;
+        }
+    };
     switch (key) {
         case "enabled":
-            config.enabled = parseBool(rawValue, defaults.enabled);
+            setField("enabled", parseBool(rawValue, defaults.enabled));
             break;
         case "centerShaQiBar":
         case "showShaQiBar":
-            config.centerShaQiBar = parseBool(rawValue, defaults.centerShaQiBar);
+            setField("centerShaQiBar", parseBool(rawValue, defaults.centerShaQiBar));
             break;
         case "centerHpBar":
         case "showHpBar":
-            config.centerHpBar = parseBool(rawValue, defaults.centerHpBar);
+            setField("centerHpBar", parseBool(rawValue, defaults.centerHpBar));
             break;
         case "hideSplitShadow":
-            config.hideSplitShadow = parseBool(rawValue, defaults.hideSplitShadow);
+            setField("hideSplitShadow", parseBool(rawValue, defaults.hideSplitShadow));
+            break;
+        case "alwaysShowHud":
+            setField("alwaysShowHud", parseBool(rawValue, defaults.alwaysShowHud));
             break;
         case "textMode": {
             const s = String(rawValue || "").trim().toLowerCase();
             if (s === "value" || s === "percent" || s === "both" || s === "none") {
-                config.textMode = s;
-                lastSqText = "";
-                lastHpText = "";
+                if (config.textMode !== s) {
+                    config.textMode = s;
+                    lastSqText = "";
+                    lastHpText = "";
+                    changed = true;
+                }
             }
             break;
         }
         case "barScale":
-            config.barScale = Number(parseNum(rawValue, 0.70, 1.60, defaults.barScale).toFixed(2));
+            setField("barScale", Number(parseNum(rawValue, 0.70, 1.60, defaults.barScale).toFixed(2)));
             break;
         case "offsetX":
-            config.offsetX = Math.round(parseNum(rawValue, -600, 600, defaults.offsetX));
+            setField("offsetX", Math.round(parseNum(rawValue, -600, 600, defaults.offsetX)));
             break;
         case "offsetY":
-            config.offsetY = Math.round(parseNum(rawValue, 20, 500, defaults.offsetY));
+            setField("offsetY", Math.round(parseNum(rawValue, 20, 500, defaults.offsetY)));
             break;
         case "fontSize":
-            config.fontSize = Math.round(parseNum(rawValue, 8, 18, defaults.fontSize));
+            setField("fontSize", Math.round(parseNum(rawValue, 8, 18, defaults.fontSize)));
             break;
         default:
             return;
     }
+    if (!changed) return;
     lastTransformKey = "";
     applyRelocationAndText();
 }
 
+function syncFromModsMenu() {
+    try {
+        const menu = globalThis.PBZModsMenu;
+        if (!menu) return false;
+        if (typeof menu.settingsPath === "function") {
+            const mp = menu.settingsPath(MOD_ID);
+            if (mp && typeof mp === "string" && mp !== settingsPath) {
+                settingsPath = mp;
+                lastSettingsText = "";
+                log("Synced settingsPath from PBZModsMenu: " + settingsPath);
+            }
+        }
+        if (typeof menu.values === "function") {
+            const vals = menu.values(MOD_ID);
+            if (vals && typeof vals === "object") {
+                let changed = false;
+                for (const k of Object.keys(vals)) {
+                    const prev = config[k];
+                    applySetting(k, vals[k]);
+                    if (config[k] !== prev) changed = true;
+                }
+                if (changed) {
+                    log("Synced settings from PBZModsMenu.values(): shaqi=" + config.centerShaQiBar + ", hp=" + config.centerHpBar);
+                    flushLog();
+                }
+                return true;
+            }
+        }
+    } catch (_) {}
+    return false;
+}
+
 function readSettings() {
     if (!UE.KismetSystemLibrary || !UE.BlueprintPathsLibrary || !UE.EasyCsv) return;
+    try {
+        const menu = globalThis.PBZModsMenu;
+        if (menu && typeof menu.settingsPath === "function") {
+            const mp = menu.settingsPath(MOD_ID);
+            if (mp && typeof mp === "string") settingsPath = mp;
+        }
+    } catch (_) {}
     if (!settingsPath) {
         const dir = UE.KismetSystemLibrary.GetProjectContentDirectory();
         settingsPath = UE.KismetSystemLibrary.ConvertToAbsolutePath(
@@ -1342,6 +1488,7 @@ function readSettings() {
                 "centerShaQiBar=" + (defaults.centerShaQiBar ? "On" : "Off"),
                 "centerHpBar=" + (defaults.centerHpBar ? "On" : "Off"),
                 "hideSplitShadow=" + (defaults.hideSplitShadow ? "On" : "Off"),
+                "alwaysShowHud=" + (defaults.alwaysShowHud ? "On" : "Off"),
                 "textMode=" + defaults.textMode,
                 "barScale=" + String(defaults.barScale),
                 "offsetX=" + String(defaults.offsetX),
@@ -1357,7 +1504,7 @@ function readSettings() {
 
     const out = puerts.$ref("");
     if (!UE.EasyCsv.LoadStringFromLocalFile(settingsPath, out)) return;
-    const text = String(puerts.$unref(out));
+    const text = String(puerts.$unref(out)).replace(/^\uFEFF/, "");
     if (text === lastSettingsText) return;
     lastSettingsText = text;
 
@@ -1415,6 +1562,13 @@ function registerMenu() {
                 label: label("Hide Left Vertical Backdrop Cap", "隐藏左侧竖块/阴影背板"),
                 default: defaults.hideSplitShadow,
                 help: label("Hides the shared dark backdrop (image_overallbg) that normally tucks behind the medicine icon, removing any black vertical stub on the left.", "隐藏原本藏在药瓶图标后方的公用底板（image_overallbg），消除条左侧多出的黑色竖块和左下角残留灰影。"),
+            },
+            {
+                key: "alwaysShowHud",
+                type: "toggle",
+                label: label("Always Show HUD (Out of Combat)", "脱战常驻显示 HUD"),
+                default: defaults.alwaysShowHud,
+                help: label("Prevents the player HUD (HP, Sha-Qi, weapon, medicine, buffs) from auto-hiding outside combat. Still hides cleanly during cutscenes and menus.", "开启后非战斗状态也会常驻显示角色 HUD（血条、杀气条、武器、药瓶与状态栏），过场动画和打开菜单时仍会自动隐藏。"),
             },
             {
                 key: "textMode",
@@ -1526,20 +1680,25 @@ exports.ready = false;
 
 try {
     log("=== " + MOD_ID + " " + VERSION + " starting ===");
-    readSettings();
     registerMenu();
+    syncFromModsMenu();
+    readSettings();
     watchdogTick();
     scheduleNextWatchdog();
     settingsTimer = setInterval(() => {
         if (!stopped) {
-            try { readSettings(); } catch (_) {}
+            try {
+                syncFromModsMenu();
+                readSettings();
+            } catch (_) {}
         }
     }, SETTINGS_POLL_MS);
     exports.ready = true;
     log(
         "=== " + MOD_ID + " ready (100% native relocation, shaqi=" + config.centerShaQiBar +
         ", hp=" + config.centerHpBar +
-        ", text=" + config.textMode + ") ==="
+        ", text=" + config.textMode +
+        ", path=" + settingsPath + ") ==="
     );
     flushLog();
 } catch (e) {

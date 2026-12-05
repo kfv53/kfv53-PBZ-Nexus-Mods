@@ -1,5 +1,10 @@
 # Changelog — PBZCenterBars
 
+## v1.0.4 (2026-12-05)
+- **Fixed HP Bar Not Centering on Game Launch**: Added direct startup and HUD-attach synchronization with `PBZModsMenu.values()` and `PBZModsMenu.settingsPath()` (plus UTF-8 BOM stripping and change-only `applySetting` updates), ensuring saved `centerHpBar=On` settings always apply on game launch without needing to reopen the Mods Menu.
+- **Fixed Incomplete Startup Baseline Capture**: `captureOriginalBaseline()` now requires valid laid-out geometry for both `AnimBreakmeterBar` and `AnimHPBar_1` before locking baseline coordinates, preventing the HP bar from ever falling back to the parent container's left edge on frame 0.
+- **New Optional Setting — Always Show HUD (Out of Combat)** (`alwaysShowHud`, default: `Off`): Prevents `W_FrontEndHUDLayout`'s `playerhud` group (HP, Sha-Qi, weapon, medicine, buffs) from auto-hiding outside combat while still hiding cleanly during cutscenes, pause, and menus.
+
 ## v1.0.3 (2026-12-03)
 - **Fixed HP Bar Resetting to Default Position on Game Launch**: When both HP and Sha-Qi centering are enabled, PBZCenterBars now relocates the native child bar groups (`AnimHPBar_1` + `image_hpbg` and `AnimBreakmeterBar` + `image_shachibarbg` + `image_shachibarredglow`) directly instead of transforming parent `WB_PlayerHPBar_82`, eliminating the bottom-left intro animation clash and teleport flash while preserving native HUD fade-in/out.
 - **Fixed Bars Returning to Original Position After Cutscenes**: Added a lightweight live `RenderTransform` & backdrop-opacity drift guard (`250ms` steady / `100ms` fast startup attach + immediate recovery on pause/menu/cutscene exit) so any external animation reset is healed seamlessly without flicker and with zero per-frame loop.
